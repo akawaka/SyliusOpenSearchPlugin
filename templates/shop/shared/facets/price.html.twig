@@ -1,0 +1,10 @@
+{# Price range form. Expects `facet`, `route` and `route_params`. #}
+{% set t = 'akawaka_sylius_open_search' %}
+<form method="get" action="{{ path(route, route_params) }}">
+    {% for field in facet.hidden %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+    <div class="input-group input-group-sm mb-2">
+        <input type="number" min="0" step="any" name="price_min" value="{{ facet.selected_min }}" class="form-control" placeholder="{{ facet.min|round(2) }}" aria-label="{{ 'akawaka_sylius_open_search.ui.price_min'|trans({}, t) }}">
+        <input type="number" min="0" step="any" name="price_max" value="{{ facet.selected_max }}" class="form-control" placeholder="{{ facet.max|round(2) }}" aria-label="{{ 'akawaka_sylius_open_search.ui.price_max'|trans({}, t) }}">
+    </div>
+    <button type="submit" class="btn btn-outline-secondary btn-sm">{{ 'akawaka_sylius_open_search.ui.apply'|trans({}, t) }}</button>
+</form>

@@ -6,6 +6,7 @@ namespace Tests\AKAWAKA\SyliusOpenSearchPlugin\Unit\Search\Facet;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetResultParser;
+use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\FacetTypes;
 use PHPUnit\Framework\TestCase;
 
 final class FacetResultParserTest extends TestCase
@@ -20,7 +21,7 @@ final class FacetResultParserTest extends TestCase
             new FacetDefinition('4', FacetDefinition::TYPE_ATTRIBUTE, 'material'),
         ];
 
-        $parsed = (new FacetResultParser())->parse($facets, [
+        $parsed = (new FacetResultParser(FacetTypes::registry()))->parse($facets, [
             'facet_0' => ['values' => ['buckets' => [['key' => 'mugs', 'doc_count' => 2], ['key' => 'tea', 'doc_count' => 1]]]],
             'facet_1' => ['min' => ['value' => 500.0], 'max' => ['value' => 1500.0]],
             'facet_2' => ['in_stock' => ['doc_count' => 4]],
@@ -39,7 +40,7 @@ final class FacetResultParserTest extends TestCase
 
     public function test_it_copes_with_missing_aggregations(): void
     {
-        $parsed = (new FacetResultParser())->parse([
+        $parsed = (new FacetResultParser(FacetTypes::registry()))->parse([
             new FacetDefinition('0', FacetDefinition::TYPE_PRICE),
             new FacetDefinition('1', FacetDefinition::TYPE_OPTION, 'color'),
         ], []);

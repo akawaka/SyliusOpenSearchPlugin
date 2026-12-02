@@ -10,10 +10,14 @@ use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexDefinitionProvider;
 use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexManager;
 use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexNameProvider;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetResultParser;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\QueryStringHelper;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\ProductSearcher;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteria;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder;
 use OpenSearch\Client;
+use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\CollectionFacetType;
+use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\FacetTypes;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -43,7 +47,8 @@ final class ProductSearcherTest extends TestCase
         $this->searcher = new ProductSearcher(
             $this->client,
             $names,
-            new SearchQueryBuilder(['name' => 5.0, 'sku' => 4.0, 'short_description' => 2.0, 'description' => 1.0]),
+            new SearchQueryBuilder(['name' => 5.0, 'sku' => 4.0, 'short_description' => 2.0, 'description' => 1.0], FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())])),
+            new FacetResultParser(FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())])),
         );
 
         $alias = $names->getAlias('WEB', 'en_US');
@@ -119,6 +124,20 @@ final class ProductSearcherTest extends TestCase
         $criteria = new SearchCriteria('WEB', 'en_US', 'coffee', inStockOnly: true);
 
         self::assertEqualsCanonicalizing([1, 4], $this->searcher->search($criteria)->productIds);
+    }
+
+    public function test_a_custom_facet_type_filters_and_counts_like_the_built_in_ones(): void
+    {
+        $result = $this->searcher->search(new SearchCriteria(
+            'WEB',
+            'en_US',
+            facets: [new FacetDefinition('c', 'collection', limit: 50)],
+            selections: ['collection' => ['teapots']],
+        ));
+
+        self::assertSame([2], $result->productIds);
+        // The facet ignores its own selection: the other collections are still listed.
+        self::assertEquals(['kitchen' => 3, 'mugs' => 2, 'teapots' => 1, 'appliances' => 1], $result->facets['c']['values']);
     }
 
     public function test_taxon_filter_keeps_sibling_taxons_in_the_facets(): void
@@ -204,7 +223,8 @@ final class ProductSearcherTest extends TestCase
         (new ProductSearcher(
             $this->client,
             new IndexNameProvider('does_not_exist', new MockClock()),
-            new SearchQueryBuilder(['name' => 1.0]),
+            new SearchQueryBuilder(['name' => 1.0], FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())])),
+            new FacetResultParser(FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())])),
         ))->search(new SearchCriteria('WEB', 'en_US', 'mug'));
     }
 

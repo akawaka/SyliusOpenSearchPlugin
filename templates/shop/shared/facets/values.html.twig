@@ -1,0 +1,15 @@
+{# List of values with counters. Expects `facet` (values: label, count, selected, query), `route` and `route_params`. #}
+<div class="d-flex flex-column">
+    {% for value in facet.values %}
+        {% set slug = value.slug|default(null) %}
+        <a href="{{ slug is not null ? path('sylius_shop_product_index', {slug: slug}|merge(value.query)) : path(route, route_params|merge(value.query)) }}"
+           class="d-inline-block py-1 link-reset{{ value.selected ? ' fw-bold' }}"
+           {% if value.selected %}aria-current="true"{% endif %}
+           {{ sylius_test_html_attribute('facet-value') }}>
+            {% if facet.type != 'taxon' %}
+                <input type="checkbox" class="form-check-input me-1" tabindex="-1" aria-hidden="true" onclick="return false" {{ value.selected ? 'checked' }}>
+            {% endif %}
+            {{ value.label }} <span class="text-black-50">({{ value.count }})</span>
+        </a>
+    {% endfor %}
+</div>

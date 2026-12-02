@@ -10,6 +10,7 @@ use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetSidebarBuilder;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteria;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchResult;
+use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\FacetTypes;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Sylius\Component\Product\Model\ProductAttributeInterface;
@@ -31,13 +32,12 @@ final class FacetSidebarBuilderTest extends TestCase
         $translator = $this->createMock(TranslatorInterface::class);
         $translator->method('trans')->willReturnArgument(0);
 
-        $this->builder = new FacetSidebarBuilder(
-            $this->blocks,
+        $this->builder = new FacetSidebarBuilder($this->blocks, FacetTypes::registry(
             $this->createMock(RepositoryInterface::class),
             $this->createMock(RepositoryInterface::class),
             $this->createMock(RepositoryInterface::class),
             $translator,
-        );
+        ));
     }
 
     public function test_without_any_configuration_it_offers_categories_price_and_stock(): void
@@ -69,7 +69,7 @@ final class FacetSidebarBuilderTest extends TestCase
 
         self::assertSame('color', $definitions[0]->code);
         self::assertSame(7, $definitions[0]->limit);
-        self::assertSame('option:color', $definitions[0]->getFilterKey());
+        self::assertSame('option:color', FacetTypes::registry()->get('option')->getFilterKey($definitions[0]));
     }
 
     public function test_option_values_toggle_and_keep_the_other_choices(): void

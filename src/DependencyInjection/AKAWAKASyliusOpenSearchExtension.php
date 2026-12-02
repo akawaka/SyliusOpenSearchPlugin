@@ -8,6 +8,7 @@ use AKAWAKA\SyliusOpenSearchPlugin\Document\Attribute\AsDocumentFieldContributor
 use AKAWAKA\SyliusOpenSearchPlugin\Message\ReindexProducts;
 use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncProducts;
 use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncTaxonProducts;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Attribute\AsFacetType;
 use Sylius\Bundle\CoreBundle\DependencyInjection\PrependDoctrineMigrationsTrait;
 use Sylius\Bundle\ResourceBundle\DependencyInjection\Extension\AbstractResourceExtension;
 use Symfony\Component\Config\FileLocator;
@@ -45,6 +46,13 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
             AsDocumentFieldContributor::class,
             static function (ChildDefinition $definition, AsDocumentFieldContributor $attribute): void {
                 $definition->addTag(AsDocumentFieldContributor::TAG, ['priority' => $attribute->priority]);
+            },
+        );
+
+        $container->registerAttributeForAutoconfiguration(
+            AsFacetType::class,
+            static function (ChildDefinition $definition): void {
+                $definition->addTag(AsFacetType::TAG);
             },
         );
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AKAWAKA\SyliusOpenSearchPlugin\Search;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetTypeRegistry;
 use Symfony\Component\HttpFoundation\Request;
 
 /** Reads the search, listing and facet parameters of the query string. */
@@ -13,6 +14,7 @@ final class SearchCriteriaFactory
     /** @param array<int, int> $perPageOptions */
     public function __construct(
         private readonly int $perPage,
+        private readonly FacetTypeRegistry $facetTypes,
         private readonly array $perPageOptions = [],
     ) {
     }
@@ -24,6 +26,14 @@ final class SearchCriteriaFactory
         $options = $request->query->all('option');
         /** @var array<string, array<int, string>> $attributes */
         $attributes = $request->query->all('attribute');
+
+        $selections = [];
+        foreach ($this->facetTypes->all() as $type => $handler) {
+            $selection = $handler->readSelection($request);
+            if (null !== $selection) {
+                $selections[$type] = $selection;
+            }
+        }
 
         return new SearchCriteria(
             $channelCode,
@@ -40,6 +50,7 @@ final class SearchCriteriaFactory
             $attributes,
             $taxonScope,
             $facets,
+            $selections,
         );
     }
 

@@ -107,6 +107,7 @@
 
         <service id="akawaka_sylius_open_search.search.query_builder" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder">
             <argument>%akawaka_sylius_open_search.search.fields%</argument>
+            <argument type="service" id="akawaka_sylius_open_search.facet.registry" />
             <argument>%akawaka_sylius_open_search.search.fuzziness%</argument>
             <argument>%akawaka_sylius_open_search.search.fuzzy_prefix_length%</argument>
             <argument>%akawaka_sylius_open_search.search.fuzzy_max_expansions%</argument>
@@ -116,6 +117,11 @@
             <argument type="service" id="akawaka_sylius_open_search.client" />
             <argument type="service" id="akawaka_sylius_open_search.index.name_provider" />
             <argument type="service" id="akawaka_sylius_open_search.search.query_builder" />
+            <argument type="service" id="akawaka_sylius_open_search.facet.result_parser" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.facet.result_parser" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetResultParser">
+            <argument type="service" id="akawaka_sylius_open_search.facet.registry" />
         </service>
 
         <service id="akawaka_sylius_open_search.search.searched_products_provider" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchedProductsProvider">
@@ -124,15 +130,47 @@
 
         <service id="akawaka_sylius_open_search.search.criteria_factory" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteriaFactory">
             <argument>%akawaka_sylius_open_search.search.per_page%</argument>
+            <argument type="service" id="akawaka_sylius_open_search.facet.registry" />
             <argument>%akawaka_sylius_open_search.search.per_page_options%</argument>
         </service>
 
         <service id="akawaka_sylius_open_search.facet.sidebar_builder" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetSidebarBuilder">
             <argument type="service" id="akawaka_sylius_open_search.repository.facet_block" />
-            <argument type="service" id="sylius.repository.taxon" />
-            <argument type="service" id="sylius.repository.product_option" />
-            <argument type="service" id="sylius.repository.product_attribute" />
+            <argument type="service" id="akawaka_sylius_open_search.facet.registry" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.facet.registry" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetTypeRegistry">
+            <argument type="tagged_iterator" tag="akawaka_sylius_open_search.facet_type" />
+        </service>
+
+        <service id="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\QueryStringHelper" />
+
+        <service id="akawaka_sylius_open_search.facet_type.taxon" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Type\TaxonFacetType" autoconfigure="true">
             <argument type="service" id="translator" />
+            <argument type="service" id="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\QueryStringHelper" />
+            <argument type="service" id="sylius.repository.taxon" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.facet_type.price" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Type\PriceFacetType" autoconfigure="true">
+            <argument type="service" id="translator" />
+            <argument type="service" id="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\QueryStringHelper" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.facet_type.stock" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Type\StockFacetType" autoconfigure="true">
+            <argument type="service" id="translator" />
+            <argument type="service" id="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\QueryStringHelper" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.facet_type.option" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Type\OptionFacetType" autoconfigure="true">
+            <argument type="service" id="translator" />
+            <argument type="service" id="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\QueryStringHelper" />
+            <argument type="service" id="sylius.repository.product_option" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.facet_type.attribute" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Type\AttributeFacetType" autoconfigure="true">
+            <argument type="service" id="translator" />
+            <argument type="service" id="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\QueryStringHelper" />
+            <argument type="service" id="sylius.repository.product_attribute" />
         </service>
 
         <service id="akawaka_sylius_open_search.search.listing_provider" class="AKAWAKA\SyliusOpenSearchPlugin\Search\ListingProvider">
@@ -176,6 +214,7 @@
         <service id="akawaka_sylius_open_search.form.type.facet_block" class="AKAWAKA\SyliusOpenSearchPlugin\Form\Type\FacetBlockType">
             <argument type="service" id="sylius.repository.product_option" />
             <argument type="service" id="sylius.repository.product_attribute" />
+            <argument type="service" id="akawaka_sylius_open_search.facet.registry" />
             <tag name="form.type" />
         </service>
 

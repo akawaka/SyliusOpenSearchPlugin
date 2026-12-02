@@ -199,6 +199,8 @@ The left column of the **category pages** (`/taxons/...`) and of the **search pa
 
 Blocks can be added, removed, disabled and reordered (drag and drop, or the arrows). The configuration is either the **default** one, or one **per category**: a category with its own blocks replaces the default ones for itself and its sub-categories (the closest ancestor with blocks wins). Without any configuration, the pages show categories, price and stock.
 
+The type of a block is a PHP class: to add your own (a brand, a rating...), tag a class with `#[AsFacetType]`, see [Add a type of facet block](docs/custom-facet-block.md).
+
 Selecting several values of one block widens the results (OR), several blocks narrow them (AND), and a block keeps listing the values that are still reachable from its own selection. Selections are in the query string: `option[CODE][]`, `attribute[CODE][]`, `taxon[]`, `price_min`, `price_max`, `in_stock`.
 
 The category pages are served by OpenSearch (listener on the `sylius_shop_product_index` route), sorted by their position in the category by default; if OpenSearch is unavailable, the native Sylius listing takes over. Set `akawaka_sylius_open_search.facets.taxon_page: false` to keep the native listing (the facets then only apply to the search page).
