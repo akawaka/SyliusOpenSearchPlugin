@@ -14,7 +14,6 @@ akawaka_sylius_open_search:
             targets: Also searches
             channel: Channel
             locale: Locale
-            configure: 'Configure filters'
             all: All
     form:
         synonym:
@@ -30,16 +29,16 @@ akawaka_sylius_open_search:
         facet:
             type: Type of filter
             title: Title
-            title_help: Leave empty to use the name of the option, attribute or filter.
+            title_help: 'Leave empty to use the default name.'
             mode: Categories to list
             option: Product option
             attribute: Product attribute
-            limit: Values
+            limit: 'Maximum values shown'
+            limit_help: 'Number of values listed in the block.'
             enabled: Enabled
     admin:
         index:
             title: Search index
-            subheader: State of the OpenSearch indices, one per channel and locale
             channel: Channel
             locale: Locale
             alias: Index
@@ -63,8 +62,9 @@ akawaka_sylius_open_search:
             synonyms_failed: 'The synonyms could not be applied: %error%'
             invalid_token: The security token is invalid, please try again.
         facets:
+            no_setting: 'This filter has no setting.'
+            configure: 'Configure filters'
             title: Search filters
-            subheader: Blocks of the filter column of the category and search pages
             all: 'All categories (default)'
             configured: 'Has its own filters'
             scope: Configuration for

@@ -73,6 +73,7 @@ final class FacetBlockType extends AbstractType
             ])
             ->add('limit', IntegerType::class, [
                 'label' => 'akawaka_sylius_open_search.form.facet.limit',
+                'help' => 'akawaka_sylius_open_search.form.facet.limit_help',
             ])
             ->add('enabled', CheckboxType::class, [
                 'label' => 'akawaka_sylius_open_search.form.facet.enabled',

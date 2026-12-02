@@ -4,12 +4,24 @@
 {% form_theme form '@SyliusAdmin/shared/form_theme.html.twig' %}
 
 <div class="page-wrapper">
-<div class="page-header">
+<div class="page-header" data-sticky-header>
     <div class="container-xl">
         <div class="row mt-3 row-gap-2 align-items-center">
             <div class="col">
-                <h1 class="page-title">{{ 'akawaka_sylius_open_search.admin.facets.title'|trans }}</h1>
-                <div class="text-secondary mt-1">{{ 'akawaka_sylius_open_search.admin.facets.subheader'|trans }}</div>
+                {% from '@SyliusAdmin/shared/helper/breadcrumbs.html.twig' import breadcrumbs %}
+                {{ breadcrumbs([
+                    { name: 'sylius.ui.dashboard', url: path('sylius_admin_dashboard'), active: false },
+                    { name: 'akawaka_sylius_open_search.menu.search', active: false },
+                    { name: 'akawaka_sylius_open_search.admin.facets.title', active: true },
+                ]) }}
+                <h1 class="page-title mt-2">{{ 'akawaka_sylius_open_search.admin.facets.title'|trans }}</h1>
+            </div>
+            <div class="col-auto d-flex gap-2">
+                <button type="button" class="btn" id="facet-add" data-test-facet-add>
+                    {{ ux_icon('tabler:plus', {class: 'icon icon-1'}) }}
+                    {{ 'akawaka_sylius_open_search.admin.facets.add'|trans }}
+                </button>
+                <button type="submit" form="facet-form" class="btn btn-primary" data-test-facet-save>{{ 'akawaka_sylius_open_search.admin.facets.save'|trans }}</button>
             </div>
         </div>
     </div>
@@ -44,13 +56,6 @@
                 {% endfor %}
             </div>
 
-            <div class="d-flex gap-2 mt-3">
-                <button type="button" class="btn" id="facet-add" data-test-facet-add>
-                    {{ ux_icon('tabler:plus', {class: 'icon icon-1'}) }}
-                    {{ 'akawaka_sylius_open_search.admin.facets.add'|trans }}
-                </button>
-                <button type="submit" class="btn btn-primary" data-test-facet-save>{{ 'akawaka_sylius_open_search.admin.facets.save'|trans }}</button>
-            </div>
             {{ form_rest(form) }}
         {{ form_end(form, {render_rest: false}) }}
             </div>

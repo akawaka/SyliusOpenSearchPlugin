@@ -14,7 +14,6 @@ akawaka_sylius_open_search:
             targets: Cherche aussi
             channel: Canal
             locale: Langue
-            configure: 'Configurer les filtres'
             all: Tous
     form:
         synonym:
@@ -30,16 +29,16 @@ akawaka_sylius_open_search:
         facet:
             type: Type de filtre
             title: Titre
-            title_help: Laisser vide pour utiliser le nom de l’option, de l’attribut ou du filtre.
+            title_help: 'Laisser vide pour utiliser le nom par défaut.'
             mode: Catégories à lister
             option: Option produit
             attribute: Attribut produit
-            limit: Valeurs
+            limit: 'Nombre maximum de valeurs'
+            limit_help: 'Nombre de valeurs listées dans le bloc.'
             enabled: Activé
     admin:
         index:
             title: Index de recherche
-            subheader: État des index OpenSearch, un par canal et par langue
             channel: Canal
             locale: Langue
             alias: Index
@@ -63,8 +62,9 @@ akawaka_sylius_open_search:
             synonyms_failed: 'Les synonymes n’ont pas pu être appliqués : %error%'
             invalid_token: Le jeton de sécurité est invalide, veuillez réessayer.
         facets:
+            no_setting: 'Ce filtre n’a pas de réglage.'
+            configure: 'Configurer les filtres'
             title: Filtres de recherche
-            subheader: Blocs de la colonne de filtres des pages catégorie et recherche
             all: 'Toutes les catégories (par défaut)'
             configured: 'A ses propres filtres'
             scope: Configuration pour
