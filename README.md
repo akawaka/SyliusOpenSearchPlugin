@@ -97,7 +97,7 @@ akawaka_sylius_open_search:
     synonyms:
         sync_on_change: true           # false: disable the synonym listener
     search:
-        fields: { name: 5.0, sku: 4.0, short_description: 2.0, description: 1.0 }
+        fields: {}                     # extra boosts, e.g. { brand: 3.0 }; built-in: name 5, sku 4, short_description 2, description 1 (0 removes a field)
         fuzziness: AUTO                # "AUTO", "AUTO:3,6", 0, 1 or 2
         fuzzy_prefix_length: 1
         fuzzy_max_expansions: 50
@@ -150,6 +150,8 @@ bin/console akawaka:opensearch:reindex --channel=FASHION_WEB --locale=en_US
 A new timestamped index is filled next to the live one, then the alias is switched
 atomically and the previous index is removed: searches are never interrupted, and a
 failure leaves the live index untouched.
+
+To index your own fields, write a contributor class tagged with `#[AsDocumentFieldContributor]`: see the tutorial [Index and search a custom field](docs/custom-indexed-field.md).
 
 Analyzers are provided for English and French (stemming, stop words, elision, accent
 folding); other locales use a plain lowercase/ascii-folding chain.

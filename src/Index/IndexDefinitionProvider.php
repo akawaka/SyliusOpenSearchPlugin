@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace AKAWAKA\SyliusOpenSearchPlugin\Index;
 
+use AKAWAKA\SyliusOpenSearchPlugin\Document\Contributor\DocumentFieldContributorInterface;
+use AKAWAKA\SyliusOpenSearchPlugin\Document\DefaultContributors;
+use AKAWAKA\SyliusOpenSearchPlugin\Exception\DuplicatedFieldException;
+
 /**
  * Builds the settings and mapping of a product index for a given locale.
  *
@@ -20,10 +24,16 @@ final class IndexDefinitionProvider
         'en' => ['stopwords' => '_english_', 'stemmer' => 'light_english', 'elision' => null],
     ];
 
+    /** @var iterable<DocumentFieldContributorInterface> */
+    private readonly iterable $contributors;
+
+    /** @param iterable<DocumentFieldContributorInterface>|null $contributors own the fields of the mapping; the built-in ones by default */
     public function __construct(
         private readonly int $numberOfShards = 1,
         private readonly int $numberOfReplicas = 0,
+        ?iterable $contributors = null,
     ) {
+        $this->contributors = $contributors ?? DefaultContributors::create();
     }
 
     /**
@@ -125,59 +135,21 @@ final class IndexDefinitionProvider
      */
     private function getMappings(array $synonymRules): array
     {
-        $text = ['type' => 'text', 'analyzer' => 'text_index', 'search_analyzer' => 'text_search'];
+        $properties = [];
+        foreach ($this->contributors as $contributor) {
+            foreach ($contributor->getMapping() as $field => $mapping) {
+                if (isset($properties[$field])) {
+                    throw DuplicatedFieldException::forField($field, $contributor);
+                }
+
+                $properties[$field] = $mapping;
+            }
+        }
 
         return [
             'dynamic' => 'strict',
             '_meta' => ['akawaka' => ['synonyms_hash' => self::hashSynonyms($synonymRules)]],
-            'properties' => [
-                'id' => ['type' => 'long'],
-                'code' => ['type' => 'keyword'],
-                'slug' => ['type' => 'keyword'],
-                'enabled' => ['type' => 'boolean'],
-                'created_at' => ['type' => 'date'],
-                'updated_at' => ['type' => 'date'],
-                'name' => $text + [
-                    'fields' => [
-                        'autocomplete' => ['type' => 'text', 'analyzer' => 'autocomplete_index', 'search_analyzer' => 'autocomplete_search'],
-                        'raw' => ['type' => 'keyword', 'normalizer' => 'lowercase_normalizer'],
-                    ],
-                ],
-                'suggest' => ['type' => 'completion', 'analyzer' => 'suggest_analyzer', 'search_analyzer' => 'suggest_analyzer'],
-                'sku' => ['type' => 'keyword', 'normalizer' => 'lowercase_normalizer'],
-                'description' => $text,
-                'short_description' => $text,
-                'main_taxon' => ['type' => 'keyword'],
-                'taxons' => ['type' => 'keyword'],
-                'taxon_names' => $text,
-                'taxon_positions' => [
-                    'type' => 'nested',
-                    'properties' => [
-                        'taxon' => ['type' => 'keyword'],
-                        'position' => ['type' => 'integer'],
-                    ],
-                ],
-                'attributes' => [
-                    'type' => 'nested',
-                    'properties' => [
-                        'code' => ['type' => 'keyword'],
-                        'name' => ['type' => 'keyword'],
-                        'value' => ['type' => 'keyword', 'ignore_above' => 256],
-                    ],
-                ],
-                'options' => [
-                    'type' => 'nested',
-                    'properties' => [
-                        'code' => ['type' => 'keyword'],
-                        'value' => ['type' => 'keyword'],
-                        'label' => ['type' => 'keyword'],
-                    ],
-                ],
-                'price_min' => ['type' => 'long'],
-                'price_max' => ['type' => 'long'],
-                'in_stock' => ['type' => 'boolean'],
-                'image' => ['type' => 'keyword', 'index' => false, 'doc_values' => false],
-            ],
+            'properties' => $properties,
         ];
     }
 }

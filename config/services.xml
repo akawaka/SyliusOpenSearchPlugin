@@ -23,6 +23,7 @@
         <service id="akawaka_sylius_open_search.index.definition_provider" class="AKAWAKA\SyliusOpenSearchPlugin\Index\IndexDefinitionProvider">
             <argument>%akawaka_sylius_open_search.indexing.number_of_shards%</argument>
             <argument>%akawaka_sylius_open_search.indexing.number_of_replicas%</argument>
+            <argument type="tagged_iterator" tag="akawaka_sylius_open_search.document_contributor" />
         </service>
 
         <service id="akawaka_sylius_open_search.index.manager" class="AKAWAKA\SyliusOpenSearchPlugin\Index\IndexManager">
@@ -31,7 +32,11 @@
             <argument type="service" id="akawaka_sylius_open_search.index.definition_provider" />
         </service>
 
-        <service id="akawaka_sylius_open_search.document.product_factory" class="AKAWAKA\SyliusOpenSearchPlugin\Document\ProductDocumentFactory" />
+        <service id="akawaka_sylius_open_search.document.product_factory" class="AKAWAKA\SyliusOpenSearchPlugin\Document\ProductDocumentFactory">
+            <argument type="tagged_iterator" tag="akawaka_sylius_open_search.document_contributor" />
+        </service>
+
+        <prototype namespace="AKAWAKA\SyliusOpenSearchPlugin\Document\Contributor\" resource="../src/Document/Contributor/" autoconfigure="true" />
 
         <service id="akawaka_sylius_open_search.indexer.product_reindexer" class="AKAWAKA\SyliusOpenSearchPlugin\Indexer\ProductReindexer">
             <argument type="service" id="doctrine.orm.entity_manager" />

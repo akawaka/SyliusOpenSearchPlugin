@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\AKAWAKA\SyliusOpenSearchPlugin\Unit\Index;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexDefinitionProvider;
+use AKAWAKA\SyliusOpenSearchPlugin\Document\Contributor\DocumentFieldContributorInterface;
+use AKAWAKA\SyliusOpenSearchPlugin\Document\DocumentContext;
+use AKAWAKA\SyliusOpenSearchPlugin\Exception\DuplicatedFieldException;
 use PHPUnit\Framework\TestCase;
 
 final class IndexDefinitionProviderTest extends TestCase
@@ -93,5 +96,56 @@ final class IndexDefinitionProviderTest extends TestCase
         self::assertSame(IndexDefinitionProvider::hashSynonyms(['a, b', 'c, d']), IndexDefinitionProvider::hashSynonyms(['c, d', 'a, b', 'a, b']));
         self::assertNotSame(IndexDefinitionProvider::hashSynonyms(['a, b']), IndexDefinitionProvider::hashSynonyms(['a, c']));
         self::assertNotSame(IndexDefinitionProvider::hashSynonyms([]), IndexDefinitionProvider::hashSynonyms(['a, b']));
+    }
+
+    public function test_the_mapping_is_built_from_the_contributors(): void
+    {
+        $custom = $this->createContributor(['brand' => ['type' => 'keyword']]);
+
+        $properties = (new IndexDefinitionProvider(1, 0, [$custom]))->getDefinition('en_US')['mappings']['properties'];
+
+        self::assertSame(['brand' => ['type' => 'keyword']], $properties);
+    }
+
+    public function test_the_built_in_contributors_declare_every_field_of_the_document(): void
+    {
+        $mappings = (new IndexDefinitionProvider())->getDefinition('en_US')['mappings'];
+
+        self::assertSame('strict', $mappings['dynamic']);
+        self::assertEqualsCanonicalizing(
+            ['id', 'code', 'slug', 'enabled', 'created_at', 'updated_at', 'name', 'suggest', 'sku', 'description', 'short_description', 'main_taxon', 'taxons', 'taxon_names', 'taxon_positions', 'attributes', 'options', 'price_min', 'price_max', 'in_stock', 'image'],
+            array_keys($mappings['properties']),
+        );
+    }
+
+    public function test_a_field_cannot_have_two_owners(): void
+    {
+        $this->expectException(DuplicatedFieldException::class);
+
+        (new IndexDefinitionProvider(1, 0, [
+            $this->createContributor(['brand' => ['type' => 'keyword']]),
+            $this->createContributor(['brand' => ['type' => 'text']]),
+        ]))->getDefinition('en_US');
+    }
+
+    /** @param array<string, array<string, mixed>> $mapping */
+    private function createContributor(array $mapping): DocumentFieldContributorInterface
+    {
+        return new class($mapping) implements DocumentFieldContributorInterface {
+            /** @param array<string, array<string, mixed>> $mapping */
+            public function __construct(private readonly array $mapping)
+            {
+            }
+
+            public function getMapping(): array
+            {
+                return $this->mapping;
+            }
+
+            public function contribute(DocumentContext $context, array $document): array
+            {
+                return $document;
+            }
+        };
     }
 }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\AKAWAKA\SyliusOpenSearchPlugin\Unit\Document;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Document\ProductDocumentFactory;
+use AKAWAKA\SyliusOpenSearchPlugin\Document\Contributor\DocumentFieldContributorInterface;
+use AKAWAKA\SyliusOpenSearchPlugin\Document\DocumentContext;
 use PHPUnit\Framework\TestCase;
 use Sylius\Component\Core\Model\Channel;
 use Sylius\Component\Core\Model\ChannelPricing;
@@ -94,6 +96,27 @@ final class ProductDocumentFactoryTest extends TestCase
         self::assertNull($document['price_min']);
         self::assertNull($document['price_max']);
         self::assertSame([], $document['sku']);
+    }
+
+    public function test_contributors_are_chained_in_order_and_see_the_previous_fields(): void
+    {
+        $brand = new class() implements DocumentFieldContributorInterface {
+            public function getMapping(): array
+            {
+                return ['brand' => ['type' => 'keyword']];
+            }
+
+            public function contribute(DocumentContext $context, array $document): array
+            {
+                return [...$document, 'brand' => strtoupper((string) $document['code'])];
+            }
+        };
+
+        $document = (new ProductDocumentFactory([...\AKAWAKA\SyliusOpenSearchPlugin\Document\DefaultContributors::create(), $brand]))
+            ->create($this->createProduct(), $this->channel, 'en_US');
+
+        self::assertSame('MUG', $document['brand']);
+        self::assertSame('Red coffee mug', $document['name']);
     }
 
     private function createProduct(): Product

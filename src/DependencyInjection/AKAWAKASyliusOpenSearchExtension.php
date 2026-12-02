@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace AKAWAKA\SyliusOpenSearchPlugin\DependencyInjection;
 
+use AKAWAKA\SyliusOpenSearchPlugin\Document\Attribute\AsDocumentFieldContributor;
 use AKAWAKA\SyliusOpenSearchPlugin\Message\ReindexProducts;
 use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncProducts;
 use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncTaxonProducts;
 use Sylius\Bundle\CoreBundle\DependencyInjection\PrependDoctrineMigrationsTrait;
 use Sylius\Bundle\ResourceBundle\DependencyInjection\Extension\AbstractResourceExtension;
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\XmlFileLoader;
@@ -38,6 +40,13 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
         $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/../../config'));
 
         $loader->load('services.xml');
+
+        $container->registerAttributeForAutoconfiguration(
+            AsDocumentFieldContributor::class,
+            static function (ChildDefinition $definition, AsDocumentFieldContributor $attribute): void {
+                $definition->addTag(AsDocumentFieldContributor::TAG, ['priority' => $attribute->priority]);
+            },
+        );
 
         if (!$config['indexing']['incremental']['enabled']) {
             $container->removeDefinition('akawaka_sylius_open_search.listener.product_change');
