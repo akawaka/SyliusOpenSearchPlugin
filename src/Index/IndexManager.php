@@ -104,6 +104,23 @@ class IndexManager
         }
     }
 
+    public function isReachable(): bool
+    {
+        try {
+            return $this->client->ping();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    public function countDocuments(string $indexOrAlias): int
+    {
+        /** @var array{count?: int} $response */
+        $response = $this->client->count(['index' => $indexOrAlias]);
+
+        return (int) ($response['count'] ?? 0);
+    }
+
     public function refresh(string $index): void
     {
         $this->client->indices()->refresh(['index' => $index]);

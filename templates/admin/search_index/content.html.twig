@@ -1,0 +1,104 @@
+{% set hook_context = hookable_metadata.context %}
+{% set statuses = hook_context.statuses %}
+{% set token = csrf_token(hook_context.csrf_token_id) %}
+
+<div class="page-wrapper">
+<div class="page-header">
+    <div class="container-xl">
+        <div class="row mt-3 row-gap-2 align-items-center">
+            <div class="col">
+                <h1 class="page-title">{{ 'akawaka_sylius_open_search.admin.index.title'|trans }}</h1>
+                <div class="text-secondary mt-1">{{ 'akawaka_sylius_open_search.admin.index.subheader'|trans }}</div>
+            </div>
+            {% if hook_context.reachable %}
+                <div class="col-auto d-flex gap-2">
+                    <form method="post" action="{{ path('akawaka_sylius_open_search_admin_search_index_sync_synonyms') }}">
+                        <input type="hidden" name="_csrf_token" value="{{ token }}">
+                        <button type="submit" class="btn" data-test-sync-synonyms>
+                            {{ ux_icon('tabler:arrows-exchange', {class: 'icon icon-1'}) }}
+                            {{ 'akawaka_sylius_open_search.admin.index.sync_synonyms'|trans }}
+                        </button>
+                    </form>
+                    <form method="post" action="{{ path('akawaka_sylius_open_search_admin_search_index_reindex') }}">
+                        <input type="hidden" name="_csrf_token" value="{{ token }}">
+                        <button type="submit" class="btn btn-primary" data-test-reindex-all>
+                            {{ ux_icon('tabler:refresh', {class: 'icon icon-1'}) }}
+                            {{ 'akawaka_sylius_open_search.admin.index.reindex_all'|trans }}
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="page-body">
+    <div class="container-xl">
+        {% include '@SyliusAdmin/shared/crud/common/content/flashes.html.twig' %}
+
+        {% if not hook_context.reachable %}
+            <div class="alert alert-danger" role="alert" data-test-unreachable>
+                {{ 'akawaka_sylius_open_search.admin.index.unreachable'|trans }}
+            </div>
+        {% else %}
+            {% if hook_context.asynchronous %}
+                <div class="alert alert-info">{{ 'akawaka_sylius_open_search.admin.index.asynchronous_hint'|trans }}</div>
+            {% endif %}
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table" data-test-index-status>
+                        <thead>
+                            <tr>
+                                <th>{{ 'akawaka_sylius_open_search.admin.index.channel'|trans }}</th>
+                                <th>{{ 'akawaka_sylius_open_search.admin.index.locale'|trans }}</th>
+                                <th>{{ 'akawaka_sylius_open_search.admin.index.alias'|trans }}</th>
+                                <th>{{ 'akawaka_sylius_open_search.admin.index.status'|trans }}</th>
+                                <th class="text-end">{{ 'akawaka_sylius_open_search.admin.index.documents'|trans }}</th>
+                                <th>{{ 'akawaka_sylius_open_search.admin.index.synonyms'|trans }}</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for status in statuses %}
+                                <tr data-test-index="{{ status.alias }}">
+                                    <td>{{ status.channelCode }}</td>
+                                    <td>{{ status.localeCode }}</td>
+                                    <td><code>{{ status.alias }}</code></td>
+                                    <td>
+                                        {% if status.exists %}
+                                            <span class="badge bg-green-lt" data-test-state="ready">{{ 'akawaka_sylius_open_search.admin.index.ready'|trans }}</span>
+                                        {% else %}
+                                            <span class="badge bg-red-lt" data-test-state="missing">{{ 'akawaka_sylius_open_search.admin.index.missing'|trans }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end" data-test-documents>{{ status.documents is null ? '–' : status.documents|number_format(0, ',', ' ') }}</td>
+                                    <td>
+                                        {% if status.synonyms == 'up_to_date' %}
+                                            <span class="badge bg-green-lt" data-test-synonyms="up_to_date">{{ 'akawaka_sylius_open_search.admin.index.synonyms_up_to_date'|trans }}</span>
+                                        {% elseif status.synonyms == 'outdated' %}
+                                            <span class="badge bg-yellow-lt" data-test-synonyms="outdated">{{ 'akawaka_sylius_open_search.admin.index.synonyms_outdated'|trans }}</span>
+                                        {% else %}
+                                            –
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <form method="post" action="{{ path('akawaka_sylius_open_search_admin_search_index_reindex') }}">
+                                            <input type="hidden" name="_csrf_token" value="{{ token }}">
+                                            <input type="hidden" name="channel" value="{{ status.channelCode }}">
+                                            <input type="hidden" name="locale" value="{{ status.localeCode }}">
+                                            <button type="submit" class="btn btn-sm" data-test-reindex>{{ 'akawaka_sylius_open_search.admin.index.reindex'|trans }}</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="7" class="text-center text-secondary">{{ 'akawaka_sylius_open_search.admin.index.no_target'|trans }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+</div>

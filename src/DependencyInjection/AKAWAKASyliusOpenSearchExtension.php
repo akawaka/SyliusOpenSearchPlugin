@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AKAWAKA\SyliusOpenSearchPlugin\DependencyInjection;
 
+use AKAWAKA\SyliusOpenSearchPlugin\Message\ReindexProducts;
 use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncProducts;
 use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncTaxonProducts;
 use Sylius\Bundle\CoreBundle\DependencyInjection\PrependDoctrineMigrationsTrait;
@@ -31,6 +32,9 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
             }
         }
 
+        $container->setParameter('akawaka_sylius_open_search.indexing.incremental.enabled', $config['indexing']['incremental']['enabled']);
+        $container->setParameter('akawaka_sylius_open_search.indexing.incremental.transport', $config['indexing']['incremental']['transport']);
+
         $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/../../config'));
 
         $loader->load('services.xml');
@@ -56,6 +60,7 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
             $messenger['routing'] = [
                 SyncProducts::class => ['senders' => [$transport]],
                 SyncTaxonProducts::class => ['senders' => [$transport]],
+                ReindexProducts::class => ['senders' => [$transport]],
             ];
         }
 

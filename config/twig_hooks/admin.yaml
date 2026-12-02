@@ -79,3 +79,8 @@ sylius_twig_hooks:
             enabled:
                 template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/enabled.html.twig'
                 priority: 0
+
+        'akawaka_sylius_open_search.admin.search_index.index':
+            content:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_index/content.html.twig'
+                priority: 0

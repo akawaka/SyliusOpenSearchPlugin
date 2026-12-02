@@ -47,7 +47,7 @@ final class Configuration implements ConfigurationInterface
                                     ->defaultTrue()
                                 ->end()
                                 ->scalarNode('transport')
-                                    ->info('Messenger transport that handles the updates asynchronously (e.g. "main"). Null: handled during the request.')
+                                    ->info('Messenger transport that handles the updates, and the reindexation requested from the administration, asynchronously (e.g. "main"). Null: handled during the request.')
                                     ->defaultNull()
                                 ->end()
                             ->end()

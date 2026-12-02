@@ -69,6 +69,23 @@ jobs:
 
         env:
             APP_ENV: test
+            OPENSEARCH_URL: http://localhost:9200
+
+        services:
+            opensearch:
+                image: opensearchproject/opensearch:2.19.1
+                ports:
+                    - 9200:9200
+                env:
+                    discovery.type: single-node
+                    DISABLE_SECURITY_PLUGIN: "true"
+                    DISABLE_INSTALL_DEMO_CONFIG: "true"
+                    OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+                options: >-
+                    --health-cmd "curl -fs http://localhost:9200/_cluster/health || exit 1"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 24
 
         steps:
             -
@@ -100,7 +117,21 @@ jobs:
                 run: vendor/bin/console lint:container
 
             -
-                name: Run Non-unit PHPUnit tests
+                name: Check the AKAWAKA namespace spelling
+                run: composer run check-namespace
+
+            -
+                name: Check coding standards
+                if: matrix.symfony == '^7.4' && matrix.sylius == '~2.3.0' && matrix.database == 'mysql:8.4'
+                run: vendor/bin/ecs check
+
+            -
+                name: Run static analysis
+                if: matrix.symfony == '^7.4' && matrix.sylius == '~2.3.0' && matrix.database == 'mysql:8.4'
+                run: vendor/bin/phpstan analyse -c phpstan.neon -l max src/
+
+            -
+                name: Run Non-unit PHPUnit tests (integration tests use the OpenSearch service)
                 run: vendor/bin/phpunit --colors=always --testsuite=non-unit
 
             -

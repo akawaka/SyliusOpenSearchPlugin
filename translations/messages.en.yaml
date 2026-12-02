@@ -2,6 +2,7 @@ akawaka_sylius_open_search:
     menu:
         search: Search
         synonyms: Synonyms
+        index: Index status
     ui:
         search_synonym: Synonym
         search_synonyms: Search synonyms
@@ -24,3 +25,29 @@ akawaka_sylius_open_search:
             locale: Locale
             all_locales: All locales
             enabled: Enabled
+    admin:
+        index:
+            title: Search index
+            subheader: State of the OpenSearch indices, one per channel and locale
+            channel: Channel
+            locale: Locale
+            alias: Index
+            status: Status
+            documents: Documents
+            synonyms: Synonyms
+            ready: Ready
+            missing: Not created
+            synonyms_up_to_date: Up to date
+            synonyms_outdated: To apply
+            reindex: Reindex
+            reindex_all: Reindex everything
+            sync_synonyms: Apply synonyms
+            no_target: No channel or locale to index.
+            unreachable: OpenSearch cannot be reached. Check the connection settings and that the server is running.
+            asynchronous_hint: Rebuilds are handled by a Messenger worker (bin/console messenger:consume), the table refreshes when it is done.
+            reindexed: The indices have been rebuilt.
+            reindex_scheduled: The reindexation has been scheduled. A Messenger worker will run it.
+            reindex_failed: 'The reindexation failed: %error%'
+            synonyms_synced: The synonyms have been applied to the indices.
+            synonyms_failed: 'The synonyms could not be applied: %error%'
+            invalid_token: The security token is invalid, please try again.

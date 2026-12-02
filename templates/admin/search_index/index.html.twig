@@ -1,0 +1,22 @@
+{% extends '@SyliusAdmin/shared/layout/base.html.twig' %}
+
+{% block title %}{{ 'akawaka_sylius_open_search.admin.index.title'|trans }} | {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% hook ['akawaka_sylius_open_search.admin.search_index.index', 'sylius_admin.common.index'] with {
+        reachable: reachable,
+        statuses: statuses,
+        csrf_token_id: csrf_token_id,
+        asynchronous: asynchronous,
+    } %}
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {% hook 'sylius_admin.common.index#stylesheets' %}
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {% hook 'sylius_admin.common.index#javascripts' %}
+{% endblock %}

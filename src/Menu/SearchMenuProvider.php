@@ -25,5 +25,11 @@ final class SearchMenuProvider implements MenuProviderInterface
             ->setLabel('akawaka_sylius_open_search.menu.synonyms')
             ->setLabelAttribute('icon', 'tabler:arrows-exchange')
         ;
+
+        $search
+            ->addChild('index', ['route' => 'akawaka_sylius_open_search_admin_search_index'])
+            ->setLabel('akawaka_sylius_open_search.menu.index')
+            ->setLabelAttribute('icon', 'tabler:database-search')
+        ;
     }
 }

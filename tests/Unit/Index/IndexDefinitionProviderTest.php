@@ -69,7 +69,7 @@ final class IndexDefinitionProviderTest extends TestCase
 
         self::assertSame('synonym_graph', $analysis['filter']['search_synonyms']['type']);
         self::assertSame(['pull, sweater'], $analysis['filter']['search_synonyms']['synonyms']);
-        self::assertSame('search_synonyms', array_last($analysis['analyzer']['text_search']['filter']));
+        self::assertSame('search_synonyms', end($analysis['analyzer']['text_search']['filter']));
         self::assertNotContains('search_synonyms', $analysis['analyzer']['text_index']['filter']);
     }
 

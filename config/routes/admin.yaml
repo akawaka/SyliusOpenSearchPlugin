@@ -19,3 +19,21 @@ akawaka_sylius_open_search_admin_search_synonym:
             index:
                 icon: 'tabler:arrows-exchange'
     type: sylius.resource
+
+akawaka_sylius_open_search_admin_search_index:
+    path: /search-index
+    methods: [GET]
+    defaults:
+        _controller: akawaka_sylius_open_search.controller.admin.search_index::index
+
+akawaka_sylius_open_search_admin_search_index_reindex:
+    path: /search-index/reindex
+    methods: [POST]
+    defaults:
+        _controller: akawaka_sylius_open_search.controller.admin.search_index::reindex
+
+akawaka_sylius_open_search_admin_search_index_sync_synonyms:
+    path: /search-index/synonyms
+    methods: [POST]
+    defaults:
+        _controller: akawaka_sylius_open_search.controller.admin.search_index::syncSynonyms

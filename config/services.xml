@@ -77,6 +77,29 @@
             <tag name="doctrine.event_listener" event="onClear" />
         </service>
 
+        <service id="akawaka_sylius_open_search.status.provider" class="AKAWAKA\SyliusOpenSearchPlugin\Status\IndexStatusProvider">
+            <argument type="service" id="akawaka_sylius_open_search.index.target_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.index.name_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.index.manager" />
+            <argument type="service" id="akawaka_sylius_open_search.synonym.provider" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.message_handler.reindex_products" class="AKAWAKA\SyliusOpenSearchPlugin\MessageHandler\ReindexProductsHandler">
+            <argument type="service" id="akawaka_sylius_open_search.indexer.product_reindexer" />
+            <tag name="messenger.message_handler" handles="AKAWAKA\SyliusOpenSearchPlugin\Message\ReindexProducts" bus="akawaka_sylius_open_search.bus" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.controller.admin.search_index" class="AKAWAKA\SyliusOpenSearchPlugin\Controller\Admin\SearchIndexController" public="true">
+            <argument type="service" id="akawaka_sylius_open_search.status.provider" />
+            <argument type="service" id="akawaka_sylius_open_search.synonym.synchronizer" />
+            <argument type="service" id="akawaka_sylius_open_search.bus" />
+            <argument type="service" id="twig" />
+            <argument type="service" id="router" />
+            <argument type="service" id="security.csrf.token_manager" />
+            <argument type="service" id="translator" />
+            <argument>%akawaka_sylius_open_search.indexing.incremental.transport%</argument>
+        </service>
+
         <service id="akawaka_sylius_open_search.search.query_builder" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder">
             <argument>%akawaka_sylius_open_search.search.fields%</argument>
             <argument>%akawaka_sylius_open_search.search.fuzziness%</argument>

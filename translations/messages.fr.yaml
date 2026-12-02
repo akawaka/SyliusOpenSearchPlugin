@@ -2,6 +2,7 @@ akawaka_sylius_open_search:
     menu:
         search: Recherche
         synonyms: Synonymes
+        index: État de l’index
     ui:
         search_synonym: Synonyme
         search_synonyms: Synonymes de recherche
@@ -24,3 +25,29 @@ akawaka_sylius_open_search:
             locale: Langue
             all_locales: Toutes les langues
             enabled: Activé
+    admin:
+        index:
+            title: Index de recherche
+            subheader: État des index OpenSearch, un par canal et par langue
+            channel: Canal
+            locale: Langue
+            alias: Index
+            status: État
+            documents: Documents
+            synonyms: Synonymes
+            ready: Prêt
+            missing: Non créé
+            synonyms_up_to_date: À jour
+            synonyms_outdated: À appliquer
+            reindex: Réindexer
+            reindex_all: Tout réindexer
+            sync_synonyms: Appliquer les synonymes
+            no_target: Aucun canal ni aucune langue à indexer.
+            unreachable: OpenSearch est injoignable. Vérifiez les paramètres de connexion et que le serveur est démarré.
+            asynchronous_hint: Les reconstructions sont traitées par un worker Messenger (bin/console messenger:consume), le tableau se met à jour une fois terminé.
+            reindexed: Les index ont été reconstruits.
+            reindex_scheduled: La réindexation a été planifiée. Un worker Messenger l’exécutera.
+            reindex_failed: 'La réindexation a échoué : %error%'
+            synonyms_synced: Les synonymes ont été appliqués aux index.
+            synonyms_failed: 'Les synonymes n’ont pas pu être appliqués : %error%'
+            invalid_token: Le jeton de sécurité est invalide, veuillez réessayer.

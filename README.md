@@ -1,25 +1,281 @@
-<p align="center">
-    <a href="https://sylius.com" target="_blank">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://media.sylius.com/sylius-logo-800-dark.png">
-          <source media="(prefers-color-scheme: light)" srcset="https://media.sylius.com/sylius-logo-800.png">
-          <img alt="Sylius Logo." src="https://media.sylius.com/sylius-logo-800.png">
-        </picture>
-    </a>
-</p>
+<h1 align="center">Sylius OpenSearch Plugin</h1>
 
-<h1 align="center">Plugin Skeleton</h1>
+<p align="center">Product search for Sylius 2 powered by OpenSearch: autocomplete, typo tolerance and synonyms.</p>
 
-<p align="center">Skeleton for starting Sylius plugins.</p>
+* **Search page** with relevance ranking, sorting, taxon / price / stock filters and pagination
+* **Autocomplete** in the shop header (Stimulus, ARIA combobox), tolerant to typos and accents
+* **Synonyms** managed in the Sylius administration, applied without reindexing
+* **Always up to date**: products, prices, stock and taxons are re-indexed when they change (optionally through Messenger)
+* **Zero downtime** full reindexation, one index per channel and locale
+* English and French (analysis and translations)
 
-## Documentation
+## Installation
 
-For a comprehensive guide on Sylius Plugins development please go to Sylius documentation,
-there you will find the <a href="https://docs.sylius.com/plugins-development-guide/how-to-create-a-plugin-for-sylius">Plugin Development Guide</a> - it's a great place to start.
+Requirements: PHP 8.2+, Sylius 2.2+, an OpenSearch 2.x server.
 
-For more information about the **Test Application** included in the skeleton, please refer to the [Sylius documentation](https://docs.sylius.com/plugins-development-guide/test-application).
+1. Install the plugin and register the bundle:
 
-## Quickstart Installation
+    ```bash
+    composer require akawaka/sylius-open-search-plugin
+    ```
+
+    ```php
+    // config/bundles.php
+    AKAWAKA\SyliusOpenSearchPlugin\AKAWAKASyliusOpenSearchPlugin::class => ['all' => true],
+    ```
+
+2. Import the configuration and the routes:
+
+    ```yaml
+    # config/packages/akawaka_sylius_open_search.yaml
+    imports:
+        - { resource: "@AKAWAKASyliusOpenSearchPlugin/config/config.yaml" }
+    ```
+
+    ```yaml
+    # config/routes/akawaka_sylius_open_search.yaml
+    akawaka_sylius_open_search_shop:
+        resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/shop.yaml"
+        prefix: /{_locale}
+        requirements:
+            _locale: ^[A-Za-z]{2,4}(_([A-Za-z]{4}|[0-9]{3}))?(_([A-Za-z]{2}|[0-9]{3}))?$
+
+    akawaka_sylius_open_search_admin:
+        resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/admin.yaml"
+        prefix: '/%sylius_admin.path_name%'
+    ```
+
+3. Point the plugin to OpenSearch and create the table of the synonyms:
+
+    ```dotenv
+    OPENSEARCH_URL=http://localhost:9200
+    ```
+
+    ```bash
+    bin/console doctrine:migrations:migrate
+    ```
+
+4. Build the indices (see [OpenSearch indexing](#opensearch-indexing)):
+
+    ```bash
+    bin/console akawaka:opensearch:reindex
+    ```
+
+5. Add the frontend entrypoint to your shop bundle (see [Frontend assets](#frontend-assets)).
+
+For development, `docker compose up -d opensearch` starts a single-node OpenSearch with security disabled.
+**Do not use that setup in production**: enable the security plugin and set `connection.username`, `connection.password` and `connection.ssl_verification`.
+
+## Configuration reference
+
+```yaml
+akawaka_sylius_open_search:
+    connection:
+        hosts: ['%env(OPENSEARCH_URL)%']
+        username: ~
+        password: ~
+        ssl_verification: true
+    index_prefix: sylius_product       # alias: {prefix}_{channel}_{locale}
+    indexing:
+        batch_size: 500
+        number_of_shards: 1
+        number_of_replicas: 0
+        incremental:
+            enabled: true              # false: disable the catalog listener
+            transport: ~               # Messenger transport, e.g. "main"
+    synonyms:
+        sync_on_change: true           # false: disable the synonym listener
+    search:
+        fields: { name: 5.0, sku: 4.0, short_description: 2.0, description: 1.0 }
+        fuzziness: AUTO                # "AUTO", "AUTO:3,6", 0, 1 or 2
+        fuzzy_prefix_length: 1
+        fuzzy_max_expansions: 50
+        per_page: 12
+    autocomplete:
+        min_length: 2
+        product_suggestions: 5
+        term_suggestions: 5
+```
+
+## Console commands
+
+| Command | Purpose |
+|---|---|
+| `akawaka:opensearch:reindex [--channel=] [--locale=]` | Rebuild the indices without interruption |
+| `akawaka:opensearch:synonyms:sync [--channel=] [--locale=] [--force]` | Apply the synonyms to the live indices |
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| The search page answers `503` | OpenSearch is unreachable: check `OPENSEARCH_URL`, credentials and `ssl_verification`. |
+| The search finds nothing | The index does not exist yet: run `akawaka:opensearch:reindex` (see **Search → Index status**). |
+| A product change is not visible | Check that `indexing.incremental.enabled` is `true`, and with a `transport` that a worker is running. Errors are logged as "Could not update the OpenSearch index". Run `reindex` to repair any drift. |
+| A synonym has no effect | **Index status** shows "To apply": run `akawaka:opensearch:synonyms:sync`. Check that the synonym is enabled and scoped to the right channel / locale. |
+| `index_closed_exception` in another client | Synonyms are applied by closing the index for about half a second; the plugin retries its own searches transparently. |
+| Autocomplete box does not show up | The frontend entrypoint is not imported, or the header hook was disabled. |
+| Images missing with `php -S` | The built-in server does not serve some static URLs: use the Symfony CLI, nginx or Apache. |
+
+## OpenSearch indexing
+
+Start OpenSearch (and Dashboards on http://localhost:5601) for development:
+
+```bash
+docker compose up -d opensearch
+export OPENSEARCH_URL=http://localhost:9200
+```
+
+Rebuild the product indices — one per channel and locale, exposed through the alias
+`{index_prefix}_{channel}_{locale}` (e.g. `sylius_product_fashion_web_en_us`):
+
+```bash
+bin/console akawaka:opensearch:reindex                       # everything
+bin/console akawaka:opensearch:reindex --channel=FASHION_WEB --locale=en_US
+```
+
+A new timestamped index is filled next to the live one, then the alias is switched
+atomically and the previous index is removed: searches are never interrupted, and a
+failure leaves the live index untouched.
+
+Analyzers are provided for English and French (stemming, stop words, elision, accent
+folding); other locales use a plain lowercase/ascii-folding chain.
+
+Integration tests run against a real OpenSearch (`OPENSEARCH_URL`, default
+`http://localhost:9200`) and are skipped when it is unreachable.
+
+## Search page
+
+`GET /{_locale}/search` lists the matching products (route imported during the [installation](#installation)).
+
+| Query parameter | Meaning |
+|---|---|
+| `q` | Search text. Typos are tolerated and partially typed words match. Every word must match. |
+| `sort` | `relevance` (default), `newest`, `name_asc`, `name_desc`, `price_asc`, `price_desc` |
+| `taxon[]` | Taxon codes (a product matches if it belongs to any of them) |
+| `price_min`, `price_max` | In the channel currency; a product matches if one of its variants is in range |
+| `in_stock` | `1` to hide out-of-stock products |
+| `page` | Page number |
+
+OpenSearch finds and ranks the products; the entities are then loaded from the database,
+so product cards, prices and promotions are rendered by Sylius exactly as in the catalog.
+Products disabled since the last indexation are dropped silently. If OpenSearch is down the
+page answers `503` with a friendly message.
+
+Tuning (fields and boosts, fuzziness, page size) is done under `akawaka_sylius_open_search.search`.
+Override `@AKAWAKASyliusOpenSearchPlugin/shop/search/index.html.twig` to change the markup.
+
+## Autocomplete
+
+A search box with autocomplete is added to the shop header (Twig hook
+`sylius_shop.base.header.content`, priority 250). While typing it suggests completed search
+terms and the best matching products (image and price rendered by Sylius), tolerates typos
+and ignores accents. It is an ARIA combobox: arrow keys, `Enter`, `Escape`, screen reader
+announcements, and the form still works without JavaScript.
+
+`GET /{_locale}/search/suggest?q=…` returns the list items as an HTML fragment
+(`204` when there is nothing to suggest, `503` when OpenSearch is down). Override
+`@AKAWAKASyliusOpenSearchPlugin/shop/search/suggest.html.twig` to change the markup.
+
+Options, under `akawaka_sylius_open_search.autocomplete`: `min_length`, `product_suggestions`,
+`term_suggestions`.
+
+### Frontend assets
+
+The plugin ships a Stimulus controller and a stylesheet in `assets/shop/entrypoint.js`.
+It starts its own Stimulus application, so it does not depend on how the shop registers its
+controllers. Include the entrypoint in your shop bundle (the Sylius test application already
+does), which needs `@hotwired/stimulus`:
+
+```js
+import '../../vendor/akawaka/sylius-open-search-plugin/assets/shop/entrypoint';
+```
+
+To hide the header box, disable the hook:
+
+```yaml
+sylius_twig_hooks:
+    hooks:
+        'sylius_shop.base.header.content':
+            akawaka_search:
+                enabled: false
+```
+
+### Browser test
+
+```bash
+BASE_URL=http://127.0.0.1:8080 node tests/E2E/autocomplete.mjs
+```
+
+Drives a headless Chromium through the DevTools protocol (typing, debounce, keyboard, mouse,
+ARIA attributes, navigation, mobile layout, JavaScript errors) and saves screenshots.
+
+## Synonyms
+
+Synonyms are managed in the Sylius administration, under **Search → Synonyms**.
+
+| Kind | Terms | Also search for | Effect |
+|---|---|---|---|
+| Interchangeable | `sweater, pullover, jumper` | *(empty)* | each word finds the products of the others |
+| One-way | `tee` | `t-shirt` | searching `tee` also finds t-shirts, not the reverse |
+
+* A synonym can be limited to one channel and/or one locale (empty = all).
+* Multi-word terms are supported (`hoodie` → `hooded sweatshirt`).
+* Synonyms are applied **at search time only**: the index analyzer is untouched, so changing a synonym never requires reindexing the products.
+* Saving, disabling or deleting a synonym updates the live indices immediately. If OpenSearch is unreachable the change is saved and logged; apply it later with:
+
+```bash
+bin/console akawaka:opensearch:synonyms:sync            # only the outdated indices
+bin/console akawaka:opensearch:synonyms:sync --force    # all of them
+bin/console akawaka:opensearch:synonyms:sync --channel=WEB --locale=fr_FR
+```
+
+* A full `akawaka:opensearch:reindex` builds the new index with the current synonyms.
+
+**Known limit**: OpenSearch only reloads synonyms by closing the index briefly (about 0.5 s). Searches made through the plugin retry transparently during that window (measured: 0 failed searches on 20 000 documents), but other clients querying the alias directly may get an `index_closed_exception`.
+
+## Incremental indexing
+
+Once an index exists (`akawaka:opensearch:reindex`), it follows the catalog on its own: a Doctrine listener notices the changes of products, translations, variants, prices, stock, attributes, images, product taxons and taxons, then asks for the matching documents to be updated. One message is sent per flush, whatever the number of entities that changed.
+
+| Change | Effect on the index |
+|---|---|
+| product created / modified | document indexed or updated |
+| product disabled, removed from a channel, or deleted | document removed |
+| price, stock, option, attribute, image | document updated |
+| taxon renamed or deleted | documents of its products (and of its sub-taxons) updated |
+
+```yaml
+# config/packages/akawaka_sylius_open_search.yaml
+akawaka_sylius_open_search:
+    indexing:
+        incremental:
+            enabled: true      # false: no listener, only akawaka:opensearch:reindex updates the indices
+            transport: ~       # e.g. "main": updates are handled by a Messenger worker
+    synonyms:
+        sync_on_change: true   # false: no listener, use akawaka:opensearch:synonyms:sync
+```
+
+* **Without `transport`** the update is made right after the flush, in the same request. If OpenSearch is unreachable, the error is logged and the catalog change is still saved.
+* **With `transport`** the messages (`SyncProducts`, `SyncTaxonProducts`) are routed to that Messenger transport; start a worker with `bin/console messenger:consume main`. Failed messages follow the retry and failure strategy of the transport.
+* The messages travel on a dedicated bus, `akawaka_sylius_open_search.bus`.
+* Messages already queued are still handled when the listener is disabled.
+
+**Known limits**
+* Nothing is updated when an index does not exist yet, or while it is being rebuilt by a full reindex: run `akawaka:opensearch:reindex` again after a long outage or a bulk import made with raw SQL.
+* Catalog promotions applied by Sylius' own workers update prices through Doctrine, so they are followed too, but each batch generates its own messages: prefer an asynchronous `transport` on busy shops.
+* With a transport that is not on the database connection (AMQP, Redis...), a very fast worker may read a product before the transaction that changed it is committed.
+
+## Search index administration
+
+**Search → Index status** shows, for every channel and locale, whether the index exists, how many documents it holds and whether the synonyms of the administration are applied to it. Buttons rebuild one index, rebuild everything, or apply the synonyms.
+
+* Without `indexing.incremental.transport` a rebuild runs during the request (fine for small catalogs; it can exceed the PHP time limit on large ones).
+* With a transport the request only schedules the rebuild, and a worker runs it: `bin/console messenger:consume main`.
+* When OpenSearch is unreachable the page says so instead of failing.
+
+Browser test: `BASE_URL=http://127.0.0.1:8080 node tests/E2E/search_index.mjs`.
+
+## Development environment
 
 Run `composer create-project sylius/plugin-skeleton ProjectName`.
 
@@ -127,174 +383,3 @@ To be able to set up a plugin's database, remember to configure your database cr
     vendor/bin/console sylius:fixtures:load -n
     symfony server:start -d
     ```
-
-## OpenSearch indexing
-
-Start OpenSearch (and Dashboards on http://localhost:5601) for development:
-
-```bash
-docker compose up -d opensearch
-export OPENSEARCH_URL=http://localhost:9200
-```
-
-Rebuild the product indices — one per channel and locale, exposed through the alias
-`{index_prefix}_{channel}_{locale}` (e.g. `sylius_product_fashion_web_en_us`):
-
-```bash
-bin/console akawaka:opensearch:reindex                       # everything
-bin/console akawaka:opensearch:reindex --channel=FASHION_WEB --locale=en_US
-```
-
-A new timestamped index is filled next to the live one, then the alias is switched
-atomically and the previous index is removed: searches are never interrupted, and a
-failure leaves the live index untouched.
-
-Analyzers are provided for English and French (stemming, stop words, elision, accent
-folding); other locales use a plain lowercase/ascii-folding chain.
-
-Integration tests run against a real OpenSearch (`OPENSEARCH_URL`, default
-`http://localhost:9200`) and are skipped when it is unreachable.
-
-## Search page
-
-`GET /{_locale}/search` lists the matching products. Import the route with the same
-prefix as the other shop routes:
-
-```yaml
-# config/routes/akawaka_sylius_open_search.yaml
-akawaka_sylius_open_search_shop:
-    resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/shop.yaml"
-    prefix: /{_locale}
-    requirements:
-        _locale: ^[A-Za-z]{2,4}(_([A-Za-z]{4}|[0-9]{3}))?(_([A-Za-z]{2}|[0-9]{3}))?$
-```
-
-| Query parameter | Meaning |
-|---|---|
-| `q` | Search text. Typos are tolerated and partially typed words match. Every word must match. |
-| `sort` | `relevance` (default), `newest`, `name_asc`, `name_desc`, `price_asc`, `price_desc` |
-| `taxon[]` | Taxon codes (a product matches if it belongs to any of them) |
-| `price_min`, `price_max` | In the channel currency; a product matches if one of its variants is in range |
-| `in_stock` | `1` to hide out-of-stock products |
-| `page` | Page number |
-
-OpenSearch finds and ranks the products; the entities are then loaded from the database,
-so product cards, prices and promotions are rendered by Sylius exactly as in the catalog.
-Products disabled since the last indexation are dropped silently. If OpenSearch is down the
-page answers `503` with a friendly message.
-
-Tuning (fields and boosts, fuzziness, page size) is done under `akawaka_sylius_open_search.search`.
-Override `@AKAWAKASyliusOpenSearchPlugin/shop/search/index.html.twig` to change the markup.
-
-## Autocomplete
-
-A search box with autocomplete is added to the shop header (Twig hook
-`sylius_shop.base.header.content`, priority 250). While typing it suggests completed search
-terms and the best matching products (image and price rendered by Sylius), tolerates typos
-and ignores accents. It is an ARIA combobox: arrow keys, `Enter`, `Escape`, screen reader
-announcements, and the form still works without JavaScript.
-
-`GET /{_locale}/search/suggest?q=…` returns the list items as an HTML fragment
-(`204` when there is nothing to suggest, `503` when OpenSearch is down). Override
-`@AKAWAKASyliusOpenSearchPlugin/shop/search/suggest.html.twig` to change the markup.
-
-Options, under `akawaka_sylius_open_search.autocomplete`: `min_length`, `product_suggestions`,
-`term_suggestions`.
-
-### Frontend assets
-
-The plugin ships a Stimulus controller and a stylesheet in `assets/shop/entrypoint.js`.
-It starts its own Stimulus application, so it does not depend on how the shop registers its
-controllers. Include the entrypoint in your shop bundle (the Sylius test application already
-does), which needs `@hotwired/stimulus`:
-
-```js
-import '../../vendor/akawaka/sylius-open-search-plugin/assets/shop/entrypoint';
-```
-
-To hide the header box, disable the hook:
-
-```yaml
-sylius_twig_hooks:
-    hooks:
-        'sylius_shop.base.header.content':
-            akawaka_search:
-                enabled: false
-```
-
-### Browser test
-
-```bash
-BASE_URL=http://127.0.0.1:8080 node tests/E2E/autocomplete.mjs
-```
-
-Drives a headless Chromium through the DevTools protocol (typing, debounce, keyboard, mouse,
-ARIA attributes, navigation, mobile layout, JavaScript errors) and saves screenshots.
-
-## Synonyms
-
-Synonyms are managed in the Sylius administration, under **Search → Synonyms**.
-
-| Kind | Terms | Also search for | Effect |
-|---|---|---|---|
-| Interchangeable | `sweater, pullover, jumper` | *(empty)* | each word finds the products of the others |
-| One-way | `tee` | `t-shirt` | searching `tee` also finds t-shirts, not the reverse |
-
-* A synonym can be limited to one channel and/or one locale (empty = all).
-* Multi-word terms are supported (`hoodie` → `hooded sweatshirt`).
-* Synonyms are applied **at search time only**: the index analyzer is untouched, so changing a synonym never requires reindexing the products.
-* Saving, disabling or deleting a synonym updates the live indices immediately. If OpenSearch is unreachable the change is saved and logged; apply it later with:
-
-```bash
-bin/console akawaka:opensearch:synonyms:sync            # only the outdated indices
-bin/console akawaka:opensearch:synonyms:sync --force    # all of them
-bin/console akawaka:opensearch:synonyms:sync --channel=WEB --locale=fr_FR
-```
-
-* A full `akawaka:opensearch:reindex` builds the new index with the current synonyms.
-
-**Known limit**: OpenSearch only reloads synonyms by closing the index briefly (about 0.5 s). Searches made through the plugin retry transparently during that window (measured: 0 failed searches on 20 000 documents), but other clients querying the alias directly may get an `index_closed_exception`.
-
-### Administration setup
-
-Import the admin routes with the admin prefix:
-
-```yaml
-akawaka_sylius_open_search_admin:
-    resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/admin.yaml"
-    prefix: '/%sylius_admin.path_name%'
-```
-
-Then run `bin/console doctrine:migrations:migrate`.
-
-## Incremental indexing
-
-Once an index exists (`akawaka:opensearch:reindex`), it follows the catalog on its own: a Doctrine listener notices the changes of products, translations, variants, prices, stock, attributes, images, product taxons and taxons, then asks for the matching documents to be updated. One message is sent per flush, whatever the number of entities that changed.
-
-| Change | Effect on the index |
-|---|---|
-| product created / modified | document indexed or updated |
-| product disabled, removed from a channel, or deleted | document removed |
-| price, stock, option, attribute, image | document updated |
-| taxon renamed or deleted | documents of its products (and of its sub-taxons) updated |
-
-```yaml
-# config/packages/akawaka_sylius_open_search.yaml
-akawaka_sylius_open_search:
-    indexing:
-        incremental:
-            enabled: true      # false: no listener, only akawaka:opensearch:reindex updates the indices
-            transport: ~       # e.g. "main": updates are handled by a Messenger worker
-    synonyms:
-        sync_on_change: true   # false: no listener, use akawaka:opensearch:synonyms:sync
-```
-
-* **Without `transport`** the update is made right after the flush, in the same request. If OpenSearch is unreachable, the error is logged and the catalog change is still saved.
-* **With `transport`** the messages (`SyncProducts`, `SyncTaxonProducts`) are routed to that Messenger transport; start a worker with `bin/console messenger:consume main`. Failed messages follow the retry and failure strategy of the transport.
-* The messages travel on a dedicated bus, `akawaka_sylius_open_search.bus`.
-* Messages already queued are still handled when the listener is disabled.
-
-**Known limits**
-* Nothing is updated when an index does not exist yet, or while it is being rebuilt by a full reindex: run `akawaka:opensearch:reindex` again after a long outage or a bulk import made with raw SQL.
-* Catalog promotions applied by Sylius' own workers update prices through Doctrine, so they are followed too, but each batch generates its own messages: prefer an asynchronous `transport` on busy shops.
-* With a transport that is not on the database connection (AMQP, Redis...), a very fast worker may read a product before the transaction that changed it is committed.
