@@ -109,4 +109,18 @@ final class FacetSidebarBuilderTest extends TestCase
 
         self::assertSame([], $this->builder->buildViews([$block], $result, new SearchCriteria('WEB', 'en_US'), [], null, 'en_US'));
     }
+
+    public function test_each_view_uses_the_template_of_its_type_or_the_default_one(): void
+    {
+        $price = new FacetBlock();
+        $price->setType(FacetDefinition::TYPE_PRICE);
+        $stock = new FacetBlock();
+        $stock->setType(FacetDefinition::TYPE_STOCK);
+
+        $result = new SearchResult([], 3, 1, 12, ['0' => ['min' => 1000, 'max' => 3000], '1' => ['count' => 2]]);
+        $views = $this->builder->buildViews([$price, $stock], $result, new SearchCriteria('WEB', 'en_US'), [], null, 'en_US');
+
+        self::assertSame('@AKAWAKASyliusOpenSearchPlugin/shop/shared/facets/price.html.twig', $views[0]['template']);
+        self::assertSame('@AKAWAKASyliusOpenSearchPlugin/shop/shared/facets/values.html.twig', $views[1]['template']);
+    }
 }

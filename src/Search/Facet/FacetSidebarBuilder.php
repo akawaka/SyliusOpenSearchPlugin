@@ -87,7 +87,8 @@ final class FacetSidebarBuilder
 
             $view = $this->facetTypes->get($type)->buildView(new FacetViewContext($block, $facet, $criteria, $query, $scope, $localeCode));
             if (null !== $view) {
-                $views[] = ['type' => $type, 'index' => $index, 'template' => self::DEFAULT_TEMPLATE] + $view;
+                // The template of the type wins over the default one.
+                $views[] = ['type' => $type, 'index' => $index] + $view + ['template' => self::DEFAULT_TEMPLATE];
             }
         }
 
