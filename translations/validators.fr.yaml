@@ -1,0 +1,4 @@
+akawaka_sylius_open_search:
+    synonym:
+        invalid_term: '« {{ term }} » n’est pas un terme valide : utilisez uniquement des lettres, chiffres, espaces, tirets, apostrophes et points.'
+        at_least_two_terms: Saisissez au moins deux termes, ou renseignez « Chercher aussi ».

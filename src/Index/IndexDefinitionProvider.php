@@ -12,6 +12,9 @@ namespace AKAWAKA\SyliusOpenSearchPlugin\Index;
  */
 final class IndexDefinitionProvider
 {
+    /** The synonym filter refuses an empty rule list: this rule changes nothing. */
+    public const NO_OP_RULE = 'akawakanoop => akawakanoop';
+
     private const LANGUAGES = [
         'fr' => ['stopwords' => '_french_', 'stemmer' => 'light_french', 'elision' => ['l', 'm', 't', 'qu', 'n', 's', 'j', 'd', 'c', 'jusqu', 'quoiqu', 'lorsqu', 'puisqu']],
         'en' => ['stopwords' => '_english_', 'stemmer' => 'light_english', 'elision' => null],
@@ -23,8 +26,12 @@ final class IndexDefinitionProvider
     ) {
     }
 
-    /** @return array{settings: array<string, mixed>, mappings: array<string, mixed>} */
-    public function getDefinition(string $localeCode): array
+    /**
+     * @param array<int, string> $synonymRules rules of the OpenSearch synonym syntax
+     *
+     * @return array{settings: array<string, mixed>, mappings: array<string, mixed>}
+     */
+    public function getDefinition(string $localeCode, array $synonymRules = []): array
     {
         return [
             'settings' => [
@@ -32,19 +39,54 @@ final class IndexDefinitionProvider
                     'number_of_shards' => $this->numberOfShards,
                     'number_of_replicas' => $this->numberOfReplicas,
                 ],
-                'analysis' => $this->getAnalysis($localeCode),
+                'analysis' => $this->getAnalysis($localeCode, $synonymRules),
             ],
-            'mappings' => $this->getMappings(),
+            'mappings' => $this->getMappings($synonymRules),
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function getAnalysis(string $localeCode): array
+    /**
+     * Definition of the synonym filter, as it can be updated on an existing (closed) index.
+     *
+     * @param array<int, string> $synonymRules
+     *
+     * @return array<string, mixed>
+     */
+    public function getSynonymFilter(array $synonymRules): array
+    {
+        return [
+            'type' => 'synonym_graph',
+            // Ignores a rule the analysis chain cannot parse instead of failing the whole index.
+            'lenient' => true,
+            'synonyms' => [] === $synonymRules ? [self::NO_OP_RULE] : array_values($synonymRules),
+        ];
+    }
+
+    /**
+     * Fingerprint of the rules an index was built or updated with.
+     *
+     * @param array<int, string> $synonymRules
+     */
+    public static function hashSynonyms(array $synonymRules): string
+    {
+        $rules = array_values(array_unique($synonymRules));
+        sort($rules);
+
+        return sha1(implode("\n", $rules));
+    }
+
+    /**
+     * @param array<int, string> $synonymRules
+     *
+     * @return array<string, mixed>
+     */
+    private function getAnalysis(string $localeCode, array $synonymRules): array
     {
         $language = self::LANGUAGES[strtolower(substr($localeCode, 0, 2))] ?? null;
 
         $filters = [
             'autocomplete_edge_ngram' => ['type' => 'edge_ngram', 'min_gram' => 2, 'max_gram' => 15],
+            'search_synonyms' => $this->getSynonymFilter($synonymRules),
         ];
         $textFilters = ['lowercase', 'asciifolding'];
 
@@ -66,7 +108,9 @@ final class IndexDefinitionProvider
             ],
             'analyzer' => [
                 'text_index' => ['type' => 'custom', 'tokenizer' => 'standard', 'filter' => $textFilters],
-                'text_search' => ['type' => 'custom', 'tokenizer' => 'standard', 'filter' => $textFilters],
+                // Synonyms are applied when searching only: changing them never needs a reindexation.
+                // They come last so the rules go through the same analysis (stemming...) as the text.
+                'text_search' => ['type' => 'custom', 'tokenizer' => 'standard', 'filter' => [...$textFilters, 'search_synonyms']],
                 'autocomplete_index' => ['type' => 'custom', 'tokenizer' => 'standard', 'filter' => ['lowercase', 'asciifolding', 'autocomplete_edge_ngram']],
                 'autocomplete_search' => ['type' => 'custom', 'tokenizer' => 'standard', 'filter' => ['lowercase', 'asciifolding']],
                 'suggest_analyzer' => ['type' => 'custom', 'tokenizer' => 'standard', 'filter' => ['lowercase', 'asciifolding']],
@@ -74,13 +118,18 @@ final class IndexDefinitionProvider
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function getMappings(): array
+    /**
+     * @param array<int, string> $synonymRules
+     *
+     * @return array<string, mixed>
+     */
+    private function getMappings(array $synonymRules): array
     {
         $text = ['type' => 'text', 'analyzer' => 'text_index', 'search_analyzer' => 'text_search'];
 
         return [
             'dynamic' => 'strict',
+            '_meta' => ['akawaka' => ['synonyms_hash' => self::hashSynonyms($synonymRules)]],
             'properties' => [
                 'id' => ['type' => 'long'],
                 'code' => ['type' => 'keyword'],

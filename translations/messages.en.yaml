@@ -1,0 +1,26 @@
+akawaka_sylius_open_search:
+    menu:
+        search: Search
+        synonyms: Synonyms
+    ui:
+        search_synonym: Synonym
+        search_synonyms: Search synonyms
+        search_synonyms_subheader: Make the search find products described with other words
+    grid:
+        synonym:
+            terms: Terms
+            targets: Also searches
+            channel: Channel
+            locale: Locale
+            all: All
+    form:
+        synonym:
+            terms: Terms
+            terms_help: 'Separated by commas. Without "Also search for", these terms are interchangeable (at least two). Example: sweater, pullover, jumper'
+            targets: Also search for
+            targets_help: 'Optional, separated by commas. When a visitor searches one of the terms, products matching these words are found too. Example: tee, t-shirt'
+            channel: Channel
+            all_channels: All channels
+            locale: Locale
+            all_locales: All locales
+            enabled: Enabled

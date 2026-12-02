@@ -15,6 +15,7 @@ class ProductSuggester
         private readonly Client $client,
         private readonly IndexNameProvider $indexNameProvider,
         private readonly SuggestQueryBuilder $queryBuilder,
+        private readonly ClosedIndexRetry $retry = new ClosedIndexRetry(),
     ) {
     }
 
@@ -28,10 +29,10 @@ class ProductSuggester
 
         try {
             /** @var array{hits: array{hits: array<int, array{_id: string}>}, suggest?: array{terms?: array<int, array{options: array<int, array{text: string}>}>}} $response */
-            $response = $this->client->search([
+            $response = $this->retry->call(fn (): array => $this->client->search([
                 'index' => $this->indexNameProvider->getAlias($channelCode, $localeCode),
                 'body' => $this->queryBuilder->build($query),
-            ]);
+            ]));
         } catch (OpenSearchException $exception) {
             throw SearchUnavailableException::fromPrevious($exception);
         }

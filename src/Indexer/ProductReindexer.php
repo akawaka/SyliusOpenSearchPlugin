@@ -7,6 +7,8 @@ namespace AKAWAKA\SyliusOpenSearchPlugin\Indexer;
 use AKAWAKA\SyliusOpenSearchPlugin\Document\ProductDocumentFactoryInterface;
 use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexManager;
 use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexNameProvider;
+use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexTargetProvider;
+use AKAWAKA\SyliusOpenSearchPlugin\Synonym\SynonymProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Sylius\Component\Channel\Repository\ChannelRepositoryInterface;
 use Sylius\Component\Core\Model\ChannelInterface;
@@ -31,6 +33,8 @@ final class ProductReindexer
         private readonly IndexNameProvider $indexNameProvider,
         private readonly ProductDocumentFactoryInterface $documentFactory,
         private readonly string $productClass,
+        private readonly IndexTargetProvider $targetProvider,
+        private readonly SynonymProvider $synonymProvider,
         private readonly int $batchSize = 500,
     ) {
     }
@@ -44,41 +48,18 @@ final class ProductReindexer
     {
         $results = [];
 
-        foreach ($this->getTargets($channelCode, $localeCode) as [$channelCode, $locale]) {
+        foreach ($this->targetProvider->getTargets($channelCode, $localeCode) as [$channelCode, $locale]) {
             $results[] = $this->reindexChannelLocale($channelCode, $locale, $onProgress);
         }
 
         return $results;
     }
 
-    /** @return array<int, array{0: string, 1: string}> */
-    private function getTargets(?string $channelCode, ?string $localeCode): array
-    {
-        $targets = [];
-
-        /** @var ChannelInterface $channel */
-        foreach ($this->channelRepository->findAll() as $channel) {
-            if (null !== $channelCode && $channel->getCode() !== $channelCode) {
-                continue;
-            }
-
-            foreach ($channel->getLocales() as $locale) {
-                if (null !== $localeCode && $locale->getCode() !== $localeCode) {
-                    continue;
-                }
-
-                $targets[] = [(string) $channel->getCode(), (string) $locale->getCode()];
-            }
-        }
-
-        return $targets;
-    }
-
     /** @param ?callable(string $alias, int $indexed): void $onProgress */
     private function reindexChannelLocale(string $channelCode, string $localeCode, ?callable $onProgress): ReindexResult
     {
         $alias = $this->indexNameProvider->getAlias($channelCode, $localeCode);
-        $index = $this->indexManager->createIndex($alias, $localeCode);
+        $index = $this->indexManager->createIndex($alias, $localeCode, $this->synonymProvider->getRules($channelCode, $localeCode));
         $total = 0;
 
         try {

@@ -1,0 +1,4 @@
+akawaka_sylius_open_search:
+    synonym:
+        invalid_term: '"{{ term }}" is not a valid term: use letters, digits, spaces, hyphens, apostrophes and dots only.'
+        at_least_two_terms: Enter at least two terms, or fill in "Also search for".

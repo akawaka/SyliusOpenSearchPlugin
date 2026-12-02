@@ -15,6 +15,7 @@ class ProductSearcher
         private readonly Client $client,
         private readonly IndexNameProvider $indexNameProvider,
         private readonly SearchQueryBuilder $queryBuilder,
+        private readonly ClosedIndexRetry $retry = new ClosedIndexRetry(),
     ) {
     }
 
@@ -23,10 +24,10 @@ class ProductSearcher
     {
         try {
             /** @var array{hits: array{total: array{value: int}, hits: array<int, array{_id: string}>}, aggregations?: array{taxons?: array{buckets: array<int, array{key: string, doc_count: int}>}}} $response */
-            $response = $this->client->search([
+            $response = $this->retry->call(fn (): array => $this->client->search([
                 'index' => $this->indexNameProvider->getAlias($criteria->channelCode, $criteria->localeCode),
                 'body' => $this->queryBuilder->build($criteria),
-            ]);
+            ]));
         } catch (OpenSearchException $exception) {
             throw SearchUnavailableException::fromPrevious($exception);
         }

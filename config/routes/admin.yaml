@@ -1,1 +1,21 @@
-# Define your admin routes here
+# Import this file with the admin prefix, e.g.:
+#
+#   akawaka_sylius_open_search_admin:
+#       resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/admin.yaml"
+#       prefix: '/%sylius_admin.path_name%'
+
+akawaka_sylius_open_search_admin_search_synonym:
+    resource: |
+        alias: akawaka_sylius_open_search.search_synonym
+        section: admin
+        templates: "@SyliusAdmin\\shared\\crud"
+        except: ['show']
+        redirect: index
+        grid: akawaka_sylius_open_search_admin_search_synonym
+        vars:
+            all:
+                header: akawaka_sylius_open_search.ui.search_synonyms
+                subheader: akawaka_sylius_open_search.ui.search_synonyms_subheader
+            index:
+                icon: 'tabler:arrows-exchange'
+    type: sylius.resource

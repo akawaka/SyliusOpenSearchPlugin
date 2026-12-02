@@ -1,0 +1,26 @@
+akawaka_sylius_open_search:
+    menu:
+        search: Recherche
+        synonyms: Synonymes
+    ui:
+        search_synonym: Synonyme
+        search_synonyms: Synonymes de recherche
+        search_synonyms_subheader: Faire trouver des produits décrits avec d’autres mots
+    grid:
+        synonym:
+            terms: Termes
+            targets: Cherche aussi
+            channel: Canal
+            locale: Langue
+            all: Tous
+    form:
+        synonym:
+            terms: Termes
+            terms_help: 'Séparés par des virgules. Sans « Chercher aussi », ces termes sont interchangeables (au moins deux). Exemple : pull, chandail, tricot'
+            targets: Chercher aussi
+            targets_help: 'Facultatif, séparés par des virgules. Quand un visiteur cherche l’un des termes, les produits correspondant à ces mots sont aussi trouvés. Exemple : tee, t-shirt'
+            channel: Canal
+            all_channels: Tous les canaux
+            locale: Langue
+            all_locales: Toutes les langues
+            enabled: Activé

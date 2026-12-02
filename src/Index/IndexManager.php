@@ -17,14 +17,18 @@ class IndexManager
     ) {
     }
 
-    /** Creates a new timestamped index for the alias and returns its name. */
-    public function createIndex(string $alias, string $localeCode): string
+    /**
+     * Creates a new timestamped index for the alias and returns its name.
+     *
+     * @param array<int, string> $synonymRules
+     */
+    public function createIndex(string $alias, string $localeCode, array $synonymRules = []): string
     {
         $index = $this->indexNameProvider->createIndexName($alias);
 
         $this->client->indices()->create([
             'index' => $index,
-            'body' => $this->definitionProvider->getDefinition($localeCode),
+            'body' => $this->definitionProvider->getDefinition($localeCode, $synonymRules),
         ]);
 
         return $index;
@@ -93,6 +97,41 @@ class IndexManager
         $this->client->indices()->updateAliases(['body' => ['actions' => $actions]]);
 
         return $previous;
+    }
+
+    /**
+     * Applies new synonym rules to an existing index, without reindexing any document.
+     *
+     * OpenSearch only lets an analysis setting change while the index is closed: the index
+     * does not answer for a very short moment (the time of the close/open round trip).
+     *
+     * @param array<int, string> $synonymRules
+     */
+    public function updateSynonyms(string $index, array $synonymRules): void
+    {
+        $indices = $this->client->indices();
+        $filter = $this->definitionProvider->getSynonymFilter($synonymRules);
+
+        $indices->close(['index' => $index]);
+
+        try {
+            $indices->putSettings(['index' => $index, 'body' => ['analysis' => ['filter' => ['search_synonyms' => $filter]]]]);
+        } finally {
+            // Whatever happens, the index must not stay closed.
+            $indices->open(['index' => $index]);
+            $this->client->cluster()->health(['index' => $index, 'wait_for_status' => 'yellow', 'timeout' => '30s']);
+        }
+
+        $indices->putMapping(['index' => $index, 'body' => ['_meta' => ['akawaka' => ['synonyms_hash' => IndexDefinitionProvider::hashSynonyms($synonymRules)]]]]);
+    }
+
+    /** Fingerprint of the synonym rules the index currently uses (null if unknown). */
+    public function getSynonymsHash(string $index): ?string
+    {
+        /** @var array<string, array{mappings?: array{_meta?: array{akawaka?: array{synonyms_hash?: string}}}}> $mapping */
+        $mapping = $this->client->indices()->getMapping(['index' => $index]);
+
+        return $mapping[$index]['mappings']['_meta']['akawaka']['synonyms_hash'] ?? null;
     }
 
     public function deleteIndex(string $index): void

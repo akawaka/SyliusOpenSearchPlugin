@@ -1,5 +1,6 @@
 akawaka_sylius_open_search_admin:
     resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/admin.yaml"
+    prefix: '/%sylius_admin.path_name%'
 
 akawaka_sylius_open_search_shop:
     resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/shop.yaml"

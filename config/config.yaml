@@ -1,7 +1,18 @@
 imports:
     - { resource: "twig_hooks/**/*.yaml" }
+    - { resource: "grids/**/*.yaml" }
 
 parameters:
     env(OPENSEARCH_URL): 'http://localhost:9200'
 
 akawaka_sylius_open_search: ~
+
+sylius_resource:
+    resources:
+        akawaka_sylius_open_search.search_synonym:
+            driver: doctrine/orm
+            classes:
+                model: AKAWAKA\SyliusOpenSearchPlugin\Entity\SearchSynonym
+                interface: AKAWAKA\SyliusOpenSearchPlugin\Entity\SearchSynonymInterface
+                repository: AKAWAKA\SyliusOpenSearchPlugin\Repository\SearchSynonymRepository
+                form: AKAWAKA\SyliusOpenSearchPlugin\Form\Type\SearchSynonymType

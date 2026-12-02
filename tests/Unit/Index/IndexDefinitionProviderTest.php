@@ -62,4 +62,36 @@ final class IndexDefinitionProviderTest extends TestCase
         self::assertSame('completion', $mappings['properties']['suggest']['type']);
         self::assertArrayHasKey('autocomplete', $mappings['properties']['name']['fields']);
     }
+
+    public function test_synonyms_are_applied_at_search_time_only_and_after_stemming(): void
+    {
+        $analysis = (new IndexDefinitionProvider())->getDefinition('fr_FR', ['pull, sweater'])['settings']['analysis'];
+
+        self::assertSame('synonym_graph', $analysis['filter']['search_synonyms']['type']);
+        self::assertSame(['pull, sweater'], $analysis['filter']['search_synonyms']['synonyms']);
+        self::assertSame('search_synonyms', array_last($analysis['analyzer']['text_search']['filter']));
+        self::assertNotContains('search_synonyms', $analysis['analyzer']['text_index']['filter']);
+    }
+
+    public function test_the_synonym_filter_is_never_empty(): void
+    {
+        $filter = (new IndexDefinitionProvider())->getSynonymFilter([]);
+
+        self::assertSame([IndexDefinitionProvider::NO_OP_RULE], $filter['synonyms']);
+        self::assertTrue($filter['lenient']);
+    }
+
+    public function test_the_index_remembers_the_fingerprint_of_its_synonyms(): void
+    {
+        $mappings = (new IndexDefinitionProvider())->getDefinition('en_US', ['a, b'])['mappings'];
+
+        self::assertSame(IndexDefinitionProvider::hashSynonyms(['a, b']), $mappings['_meta']['akawaka']['synonyms_hash']);
+    }
+
+    public function test_the_fingerprint_does_not_depend_on_the_order_or_duplicates(): void
+    {
+        self::assertSame(IndexDefinitionProvider::hashSynonyms(['a, b', 'c, d']), IndexDefinitionProvider::hashSynonyms(['c, d', 'a, b', 'a, b']));
+        self::assertNotSame(IndexDefinitionProvider::hashSynonyms(['a, b']), IndexDefinitionProvider::hashSynonyms(['a, c']));
+        self::assertNotSame(IndexDefinitionProvider::hashSynonyms([]), IndexDefinitionProvider::hashSynonyms(['a, b']));
+    }
 }

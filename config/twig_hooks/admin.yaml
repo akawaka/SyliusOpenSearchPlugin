@@ -1,0 +1,81 @@
+sylius_twig_hooks:
+    hooks:
+        'sylius_admin.search_synonym.create.content':
+            form:
+                component: 'sylius_admin:search_synonym:form'
+                props:
+                    resource: '@=_context.resource'
+                    form: '@=_context.form'
+                    template: '@SyliusAdmin/shared/crud/common/content/form.html.twig'
+                configuration:
+                    render_rest: false
+                priority: 0
+
+        'sylius_admin.search_synonym.create.content.form':
+            sections:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections.html.twig'
+                priority: 0
+
+        'sylius_admin.search_synonym.create.content.form.sections':
+            general:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general.html.twig'
+                priority: 0
+
+        'sylius_admin.search_synonym.create.content.form.sections.general':
+            default:
+                enabled: false
+            terms:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/terms.html.twig'
+                priority: 400
+            targets:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/targets.html.twig'
+                priority: 300
+            channel:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/channel.html.twig'
+                priority: 200
+            locale:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/locale.html.twig'
+                priority: 100
+            enabled:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/enabled.html.twig'
+                priority: 0
+
+        'sylius_admin.search_synonym.update.content':
+            form:
+                component: 'sylius_admin:search_synonym:form'
+                props:
+                    resource: '@=_context.resource'
+                    form: '@=_context.form'
+                    template: '@SyliusAdmin/shared/crud/common/content/form.html.twig'
+                configuration:
+                    render_rest: false
+                priority: 0
+
+        'sylius_admin.search_synonym.update.content.form':
+            sections:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections.html.twig'
+                priority: 0
+
+        'sylius_admin.search_synonym.update.content.form.sections':
+            general:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general.html.twig'
+                priority: 0
+
+        'sylius_admin.search_synonym.update.content.form.sections.general':
+            default:
+                enabled: false
+            terms:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/terms.html.twig'
+                priority: 400
+            targets:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/targets.html.twig'
+                priority: 300
+            channel:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/channel.html.twig'
+                priority: 200
+            locale:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/locale.html.twig'
+                priority: 100
+            enabled:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_synonym/form/sections/general/enabled.html.twig'
+                priority: 0

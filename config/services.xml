@@ -40,6 +40,8 @@
             <argument type="service" id="akawaka_sylius_open_search.index.name_provider" />
             <argument type="service" id="akawaka_sylius_open_search.document.product_factory" />
             <argument>%sylius.model.product.class%</argument>
+            <argument type="service" id="akawaka_sylius_open_search.index.target_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.synonym.provider" />
             <argument>%akawaka_sylius_open_search.indexing.batch_size%</argument>
         </service>
 
@@ -92,6 +94,51 @@
             <argument type="service" id="twig" />
             <argument>%akawaka_sylius_open_search.autocomplete.min_length%</argument>
             <tag name="controller.service_arguments" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.index.target_provider" class="AKAWAKA\SyliusOpenSearchPlugin\Index\IndexTargetProvider">
+            <argument type="service" id="sylius.repository.channel" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.synonym.provider" class="AKAWAKA\SyliusOpenSearchPlugin\Synonym\SynonymProvider">
+            <argument type="service" id="akawaka_sylius_open_search.repository.search_synonym" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.synonym.synchronizer" class="AKAWAKA\SyliusOpenSearchPlugin\Synonym\SynonymSynchronizer">
+            <argument type="service" id="akawaka_sylius_open_search.index.target_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.index.name_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.index.manager" />
+            <argument type="service" id="akawaka_sylius_open_search.synonym.provider" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.command.sync_synonyms" class="AKAWAKA\SyliusOpenSearchPlugin\Command\SyncSynonymsCommand">
+            <argument type="service" id="akawaka_sylius_open_search.synonym.synchronizer" />
+            <tag name="console.command" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.listener.synonym_change" class="AKAWAKA\SyliusOpenSearchPlugin\EventListener\SynonymChangeListener">
+            <argument type="service" id="akawaka_sylius_open_search.synonym.synchronizer" />
+            <argument type="service" id="logger" />
+            <tag name="doctrine.event_listener" event="onFlush" />
+            <tag name="doctrine.event_listener" event="postFlush" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.form.type.search_synonym" class="AKAWAKA\SyliusOpenSearchPlugin\Form\Type\SearchSynonymType">
+            <argument type="service" id="sylius.repository.channel" />
+            <argument type="service" id="sylius.repository.locale" />
+            <tag name="form.type" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.menu.search" class="AKAWAKA\SyliusOpenSearchPlugin\Menu\SearchMenuProvider">
+            <tag name="sylius_admin.main_menu_provider" priority="-550" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.twig.component.search_synonym.form" class="Sylius\Bundle\UiBundle\Twig\Component\ResourceFormComponent">
+            <argument type="service" id="akawaka_sylius_open_search.repository.search_synonym" />
+            <argument type="service" id="form.factory" />
+            <argument>%akawaka_sylius_open_search.model.search_synonym.class%</argument>
+            <argument>AKAWAKA\SyliusOpenSearchPlugin\Form\Type\SearchSynonymType</argument>
+            <tag name="sylius.live_component.admin" key="sylius_admin:search_synonym:form" />
         </service>
 
         <service id="akawaka_sylius_open_search.command.reindex" class="AKAWAKA\SyliusOpenSearchPlugin\Command\ReindexCommand">

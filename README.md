@@ -230,3 +230,39 @@ BASE_URL=http://127.0.0.1:8080 node tests/E2E/autocomplete.mjs
 
 Drives a headless Chromium through the DevTools protocol (typing, debounce, keyboard, mouse,
 ARIA attributes, navigation, mobile layout, JavaScript errors) and saves screenshots.
+
+## Synonyms
+
+Synonyms are managed in the Sylius administration, under **Search → Synonyms**.
+
+| Kind | Terms | Also search for | Effect |
+|---|---|---|---|
+| Interchangeable | `sweater, pullover, jumper` | *(empty)* | each word finds the products of the others |
+| One-way | `tee` | `t-shirt` | searching `tee` also finds t-shirts, not the reverse |
+
+* A synonym can be limited to one channel and/or one locale (empty = all).
+* Multi-word terms are supported (`hoodie` → `hooded sweatshirt`).
+* Synonyms are applied **at search time only**: the index analyzer is untouched, so changing a synonym never requires reindexing the products.
+* Saving, disabling or deleting a synonym updates the live indices immediately. If OpenSearch is unreachable the change is saved and logged; apply it later with:
+
+```bash
+bin/console akawaka:opensearch:synonyms:sync            # only the outdated indices
+bin/console akawaka:opensearch:synonyms:sync --force    # all of them
+bin/console akawaka:opensearch:synonyms:sync --channel=WEB --locale=fr_FR
+```
+
+* A full `akawaka:opensearch:reindex` builds the new index with the current synonyms.
+
+**Known limit**: OpenSearch only reloads synonyms by closing the index briefly (about 0.5 s). Searches made through the plugin retry transparently during that window (measured: 0 failed searches on 20 000 documents), but other clients querying the alias directly may get an `index_closed_exception`.
+
+### Administration setup
+
+Import the admin routes with the admin prefix:
+
+```yaml
+akawaka_sylius_open_search_admin:
+    resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/admin.yaml"
+    prefix: '/%sylius_admin.path_name%'
+```
+
+Then run `bin/console doctrine:migrations:migrate`.
