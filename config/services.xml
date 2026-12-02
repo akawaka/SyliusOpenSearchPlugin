@@ -43,6 +43,34 @@
             <argument>%akawaka_sylius_open_search.indexing.batch_size%</argument>
         </service>
 
+        <service id="akawaka_sylius_open_search.search.query_builder" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder">
+            <argument>%akawaka_sylius_open_search.search.fields%</argument>
+            <argument>%akawaka_sylius_open_search.search.fuzziness%</argument>
+            <argument>%akawaka_sylius_open_search.search.fuzzy_prefix_length%</argument>
+            <argument>%akawaka_sylius_open_search.search.fuzzy_max_expansions%</argument>
+        </service>
+
+        <service id="akawaka_sylius_open_search.search.product_searcher" class="AKAWAKA\SyliusOpenSearchPlugin\Search\ProductSearcher">
+            <argument type="service" id="akawaka_sylius_open_search.client" />
+            <argument type="service" id="akawaka_sylius_open_search.index.name_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.search.query_builder" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.search.searched_products_provider" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchedProductsProvider">
+            <argument type="service" id="sylius.repository.product" />
+        </service>
+
+        <service id="AKAWAKA\SyliusOpenSearchPlugin\Controller\Shop\SearchController" public="true">
+            <argument type="service" id="akawaka_sylius_open_search.search.product_searcher" />
+            <argument type="service" id="akawaka_sylius_open_search.search.searched_products_provider" />
+            <argument type="service" id="sylius.context.channel" />
+            <argument type="service" id="sylius.context.locale" />
+            <argument type="service" id="sylius.repository.taxon" />
+            <argument type="service" id="twig" />
+            <argument>%akawaka_sylius_open_search.search.per_page%</argument>
+            <tag name="controller.service_arguments" />
+        </service>
+
         <service id="akawaka_sylius_open_search.command.reindex" class="AKAWAKA\SyliusOpenSearchPlugin\Command\ReindexCommand">
             <argument type="service" id="akawaka_sylius_open_search.indexer.product_reindexer" />
             <tag name="console.command" />

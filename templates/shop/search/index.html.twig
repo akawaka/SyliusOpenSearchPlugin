@@ -1,0 +1,95 @@
+{% extends '@SyliusShop/shared/layout/base.html.twig' %}
+
+{% import '@SyliusShop/shared/messages.html.twig' as messages %}
+{% import '@SyliusShop/shared/pagination/pagination.html.twig' as pagination %}
+
+{% set prefixes = ['akawaka_sylius_open_search.shop.search'] %}
+{% set t = 'akawaka_sylius_open_search' %}
+
+{% block title %}{{ 'akawaka_sylius_open_search.ui.search'|trans({}, t) }}{% if criteria.query is not empty %} - {{ criteria.query }}{% endif %} | {{ sylius.channel.name }}{% endblock %}
+
+{% block content %}
+    <div class="container mb-6" {{ sylius_test_html_attribute('search-page') }}>
+        <h1 class="mb-4">{{ 'akawaka_sylius_open_search.ui.search'|trans({}, t) }}</h1>
+
+        <form method="get" action="{{ path('akawaka_sylius_open_search_shop_search') }}" id="akawaka-search-form">
+            <div class="row g-4">
+                <aside class="col-lg-3">
+                    <div class="mb-4">
+                        <label for="akawaka-search-q" class="form-label fw-bold">{{ 'akawaka_sylius_open_search.ui.search'|trans({}, t) }}</label>
+                        <input type="search" id="akawaka-search-q" name="q" value="{{ criteria.query }}" class="form-control" autocomplete="off" placeholder="{{ 'akawaka_sylius_open_search.ui.placeholder'|trans({}, t) }}">
+                    </div>
+
+                    {% if not unavailable %}
+                        <div class="mb-4">
+                            <label for="akawaka-search-sort" class="form-label fw-bold">{{ 'akawaka_sylius_open_search.ui.sort_by'|trans({}, t) }}</label>
+                            <select id="akawaka-search-sort" name="sort" class="form-select">
+                                {% for sort in sorts %}
+                                    <option value="{{ sort }}" {{ criteria.sort == sort ? 'selected' }}>{{ ('akawaka_sylius_open_search.sort.' ~ sort)|trans({}, t) }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        {% if facets|length > 0 %}
+                            <fieldset class="mb-4" {{ sylius_test_html_attribute('search-taxons') }}>
+                                <legend class="form-label fw-bold fs-6">{{ 'akawaka_sylius_open_search.ui.categories'|trans({}, t) }}</legend>
+                                {% for facet in facets %}
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="taxon[]" id="akawaka-taxon-{{ loop.index }}" value="{{ facet.code }}" {{ facet.selected ? 'checked' }}>
+                                        <label class="form-check-label" for="akawaka-taxon-{{ loop.index }}">{{ facet.name }} <span class="text-muted">({{ facet.count }})</span></label>
+                                    </div>
+                                {% endfor %}
+                            </fieldset>
+                        {% endif %}
+
+                        <fieldset class="mb-4">
+                            <legend class="form-label fw-bold fs-6">{{ 'akawaka_sylius_open_search.ui.price'|trans({}, t) }}</legend>
+                            <div class="input-group">
+                                <input type="number" min="0" step="any" name="price_min" value="{{ price_min }}" class="form-control" placeholder="{{ 'akawaka_sylius_open_search.ui.price_min'|trans({}, t) }}" aria-label="{{ 'akawaka_sylius_open_search.ui.price_min'|trans({}, t) }}">
+                                <input type="number" min="0" step="any" name="price_max" value="{{ price_max }}" class="form-control" placeholder="{{ 'akawaka_sylius_open_search.ui.price_max'|trans({}, t) }}" aria-label="{{ 'akawaka_sylius_open_search.ui.price_max'|trans({}, t) }}">
+                            </div>
+                        </fieldset>
+
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" name="in_stock" id="akawaka-in-stock" value="1" {{ criteria.inStockOnly ? 'checked' }}>
+                            <label class="form-check-label" for="akawaka-in-stock">{{ 'akawaka_sylius_open_search.ui.in_stock_only'|trans({}, t) }}</label>
+                        </div>
+                    {% endif %}
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">{{ 'akawaka_sylius_open_search.ui.apply'|trans({}, t) }}</button>
+                        <a href="{{ path('akawaka_sylius_open_search_shop_search', {q: criteria.query}) }}" class="btn btn-outline-secondary">{{ 'akawaka_sylius_open_search.ui.reset'|trans({}, t) }}</a>
+                    </div>
+                </aside>
+
+                <section class="col-lg-9" aria-live="polite">
+                    {% if unavailable %}
+                        {{ messages.error('akawaka_sylius_open_search.ui.unavailable'|trans({}, t)) }}
+                    {% else %}
+                        <p class="text-muted" {{ sylius_test_html_attribute('search-count') }}>
+                            {% if criteria.query is not empty %}
+                                {{ 'akawaka_sylius_open_search.ui.results_for'|trans({'%count%': total, '%query%': criteria.query}, t) }}
+                            {% else %}
+                                {{ 'akawaka_sylius_open_search.ui.results'|trans({'%count%': total}, t) }}
+                            {% endif %}
+                        </p>
+
+                        {% if products|length > 0 %}
+                            <div class="products-grid" {{ sylius_test_html_attribute('products') }}>
+                                {% for product in products %}
+                                    {{ component('sylius_shop:product:card', { product: product, template: '@SyliusShop/product/common/card.html.twig' }) }}
+                                {% endfor %}
+                            </div>
+
+                            <div class="mt-4">
+                                {{ pagination.simple(paginator) }}
+                            </div>
+                        {% else %}
+                            {{ messages.info('akawaka_sylius_open_search.ui.no_results'|trans({}, t)) }}
+                        {% endif %}
+                    {% endif %}
+                </section>
+            </div>
+        </form>
+    </div>
+{% endblock %}

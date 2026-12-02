@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AKAWAKA\SyliusOpenSearchPlugin\Search;
+
+final class SearchCriteria
+{
+    public const SORT_RELEVANCE = 'relevance';
+
+    public const SORT_NEWEST = 'newest';
+
+    public const SORT_NAME_ASC = 'name_asc';
+
+    public const SORT_NAME_DESC = 'name_desc';
+
+    public const SORT_PRICE_ASC = 'price_asc';
+
+    public const SORT_PRICE_DESC = 'price_desc';
+
+    public const SORTS = [
+        self::SORT_RELEVANCE,
+        self::SORT_NEWEST,
+        self::SORT_NAME_ASC,
+        self::SORT_NAME_DESC,
+        self::SORT_PRICE_ASC,
+        self::SORT_PRICE_DESC,
+    ];
+
+    /** OpenSearch refuses to page beyond index.max_result_window (10 000 by default). */
+    private const MAX_RESULT_WINDOW = 10000;
+
+    private const MAX_PER_PAGE = 100;
+
+    public readonly string $query;
+
+    public readonly int $page;
+
+    public readonly int $perPage;
+
+    public readonly string $sort;
+
+    /** @var array<int, string> */
+    public readonly array $taxons;
+
+    /**
+     * @param array<int, string> $taxons    taxon codes (a product matches if it belongs to any of them)
+     * @param ?int               $priceMin  minor units (cents)
+     * @param ?int               $priceMax  minor units (cents)
+     */
+    public function __construct(
+        public readonly string $channelCode,
+        public readonly string $localeCode,
+        string $query = '',
+        int $page = 1,
+        int $perPage = 12,
+        string $sort = self::SORT_RELEVANCE,
+        array $taxons = [],
+        public readonly ?int $priceMin = null,
+        public readonly ?int $priceMax = null,
+        public readonly bool $inStockOnly = false,
+    ) {
+        $this->query = trim($query);
+        $this->perPage = max(1, min($perPage, self::MAX_PER_PAGE));
+        $this->page = max(1, min($page, intdiv(self::MAX_RESULT_WINDOW, $this->perPage)));
+        $this->sort = in_array($sort, self::SORTS, true) ? $sort : self::SORT_RELEVANCE;
+        $this->taxons = array_values(array_unique(array_filter($taxons, static fn (string $code): bool => '' !== $code)));
+    }
+
+    public function getFrom(): int
+    {
+        return ($this->page - 1) * $this->perPage;
+    }
+}

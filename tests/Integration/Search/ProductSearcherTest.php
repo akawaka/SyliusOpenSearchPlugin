@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\AKAWAKA\SyliusOpenSearchPlugin\Integration\Search;
+
+use AKAWAKA\SyliusOpenSearchPlugin\Client\ClientFactory;
+use AKAWAKA\SyliusOpenSearchPlugin\Exception\SearchUnavailableException;
+use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexDefinitionProvider;
+use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexManager;
+use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexNameProvider;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\ProductSearcher;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteria;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder;
+use OpenSearch\Client;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
+
+/** Requires a running OpenSearch (see compose.yml); skipped otherwise. */
+final class ProductSearcherTest extends TestCase
+{
+    private Client $client;
+
+    private ProductSearcher $searcher;
+
+    private string $prefix;
+
+    protected function setUp(): void
+    {
+        $url = getenv('OPENSEARCH_URL') ?: 'http://localhost:9200';
+        $this->client = ClientFactory::create(['hosts' => [$url], 'username' => null, 'password' => null, 'ssl_verification' => false]);
+
+        try {
+            $this->client->ping() ?: throw new \RuntimeException('no ping');
+        } catch (\Throwable) {
+            self::markTestSkipped('OpenSearch is not reachable at ' . $url);
+        }
+
+        $this->prefix = 'akawaka_test_' . bin2hex(random_bytes(4));
+        $names = new IndexNameProvider($this->prefix, new MockClock('2026-12-02 10:00:00'));
+        $manager = new IndexManager($this->client, $names, new IndexDefinitionProvider());
+        $this->searcher = new ProductSearcher(
+            $this->client,
+            $names,
+            new SearchQueryBuilder(['name' => 5.0, 'sku' => 4.0, 'short_description' => 2.0, 'description' => 1.0]),
+        );
+
+        $alias = $names->getAlias('WEB', 'en_US');
+        $index = $manager->createIndex($alias, 'en_US');
+        $manager->bulkIndex($index, [
+            '1' => $this->document(1, 'Red coffee mug', 'MUG-RED', 1200, 1500, ['mugs', 'kitchen'], true, '2026-01-01T00:00:00+00:00'),
+            '2' => $this->document(2, 'Green tea pot', 'POT-GREEN', 3000, 3000, ['teapots', 'kitchen'], true, '2026-02-01T00:00:00+00:00'),
+            '3' => $this->document(3, 'Blue coffee cup', 'CUP-BLUE', 500, 500, ['mugs', 'kitchen'], false, '2026-03-01T00:00:00+00:00'),
+            '4' => $this->document(4, 'Coffee grinder', 'GRIND-1', null, null, ['appliances'], true, '2026-04-01T00:00:00+00:00'),
+        ]);
+        $manager->refresh($index);
+        $manager->switchAlias($alias, $index);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->client)) {
+            $this->client->indices()->delete(['index' => $this->prefix . '_*', 'ignore_unavailable' => true]);
+        }
+    }
+
+    public function test_it_finds_products_despite_typos(): void
+    {
+        self::assertSame([1], $this->ids('cofee mug'));
+        self::assertSame([2], $this->ids('tea pott'));
+    }
+
+    public function test_it_finds_products_by_sku_and_partial_words(): void
+    {
+        self::assertSame([2], $this->ids('POT-GREEN'));
+        self::assertSame([2], $this->ids('pot-green'));
+        self::assertSame([2], $this->ids('gre'));
+    }
+
+    public function test_every_word_must_match(): void
+    {
+        self::assertEqualsCanonicalizing([1, 3, 4], $this->ids('coffee'));
+        self::assertSame([1], $this->ids('coffee mug'));
+    }
+
+    public function test_it_returns_every_product_for_an_empty_query_newest_first(): void
+    {
+        self::assertSame([4, 3, 2, 1], $this->ids('', SearchCriteria::SORT_NEWEST));
+    }
+
+    public function test_sorting(): void
+    {
+        self::assertSame([3, 1, 2, 4], $this->ids('', SearchCriteria::SORT_PRICE_ASC), 'products without price come last');
+        self::assertSame([2, 1, 3, 4], $this->ids('', SearchCriteria::SORT_PRICE_DESC));
+        self::assertSame([3, 4, 2, 1], $this->ids('', SearchCriteria::SORT_NAME_ASC));
+    }
+
+    public function test_price_range_matches_products_having_a_variant_in_the_range(): void
+    {
+        $criteria = new SearchCriteria('WEB', 'en_US', priceMin: 1400, priceMax: 2500);
+
+        self::assertSame([1], $this->searcher->search($criteria)->productIds);
+    }
+
+    public function test_in_stock_filter(): void
+    {
+        $criteria = new SearchCriteria('WEB', 'en_US', 'coffee', inStockOnly: true);
+
+        self::assertEqualsCanonicalizing([1, 4], $this->searcher->search($criteria)->productIds);
+    }
+
+    public function test_taxon_filter_keeps_sibling_taxons_in_the_facets(): void
+    {
+        $result = $this->searcher->search(new SearchCriteria('WEB', 'en_US', taxons: ['teapots']));
+
+        self::assertSame([2], $result->productIds);
+        self::assertSame(1, $result->total);
+        self::assertEquals(['kitchen' => 3, 'mugs' => 2, 'teapots' => 1, 'appliances' => 1], $result->taxonFacets);
+    }
+
+    public function test_pagination(): void
+    {
+        $page1 = $this->searcher->search(new SearchCriteria('WEB', 'en_US', page: 1, perPage: 3, sort: SearchCriteria::SORT_NEWEST));
+        $page2 = $this->searcher->search(new SearchCriteria('WEB', 'en_US', page: 2, perPage: 3, sort: SearchCriteria::SORT_NEWEST));
+
+        self::assertSame([4, 3, 2], $page1->productIds);
+        self::assertSame([1], $page2->productIds);
+        self::assertSame(4, $page2->total);
+        self::assertSame(2, $page2->getPageCount());
+    }
+
+    public function test_it_reports_an_unavailable_search_engine(): void
+    {
+        $this->expectException(SearchUnavailableException::class);
+
+        (new ProductSearcher(
+            $this->client,
+            new IndexNameProvider('does_not_exist', new MockClock()),
+            new SearchQueryBuilder(['name' => 1.0]),
+        ))->search(new SearchCriteria('WEB', 'en_US', 'mug'));
+    }
+
+    /** @return array<int, int> */
+    private function ids(string $query, string $sort = SearchCriteria::SORT_RELEVANCE): array
+    {
+        return $this->searcher->search(new SearchCriteria('WEB', 'en_US', $query, sort: $sort))->productIds;
+    }
+
+    /**
+     * @param array<int, string> $taxons
+     *
+     * @return array<string, mixed>
+     */
+    private function document(int $id, string $name, string $sku, ?int $priceMin, ?int $priceMax, array $taxons, bool $inStock, string $createdAt): array
+    {
+        return [
+            'id' => $id,
+            'code' => $sku,
+            'name' => $name,
+            'sku' => [$sku],
+            'enabled' => true,
+            'in_stock' => $inStock,
+            'price_min' => $priceMin,
+            'price_max' => $priceMax,
+            'taxons' => $taxons,
+            'created_at' => $createdAt,
+        ];
+    }
+}

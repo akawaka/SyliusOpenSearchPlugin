@@ -1,0 +1,23 @@
+akawaka_sylius_open_search:
+    ui:
+        search: Search
+        placeholder: What are you looking for?
+        sort_by: Sort by
+        categories: Categories
+        price: Price
+        price_min: Min
+        price_max: Max
+        in_stock_only: In stock only
+        apply: Apply
+        reset: Reset
+        results: '{0} No product|{1} 1 product|]1,Inf[ %count% products'
+        results_for: '{0} No result for "%query%"|{1} 1 result for "%query%"|]1,Inf[ %count% results for "%query%"'
+        no_results: No product matches your search. Check the spelling or try fewer filters.
+        unavailable: The search is temporarily unavailable. Please try again in a few moments.
+    sort:
+        relevance: Relevance
+        newest: Newest first
+        name_asc: Name (A to Z)
+        name_desc: Name (Z to A)
+        price_asc: Cheapest first
+        price_desc: Most expensive first

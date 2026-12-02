@@ -154,3 +154,34 @@ folding); other locales use a plain lowercase/ascii-folding chain.
 
 Integration tests run against a real OpenSearch (`OPENSEARCH_URL`, default
 `http://localhost:9200`) and are skipped when it is unreachable.
+
+## Search page
+
+`GET /{_locale}/search` lists the matching products. Import the route with the same
+prefix as the other shop routes:
+
+```yaml
+# config/routes/akawaka_sylius_open_search.yaml
+akawaka_sylius_open_search_shop:
+    resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/shop.yaml"
+    prefix: /{_locale}
+    requirements:
+        _locale: ^[A-Za-z]{2,4}(_([A-Za-z]{4}|[0-9]{3}))?(_([A-Za-z]{2}|[0-9]{3}))?$
+```
+
+| Query parameter | Meaning |
+|---|---|
+| `q` | Search text. Typos are tolerated and partially typed words match. Every word must match. |
+| `sort` | `relevance` (default), `newest`, `name_asc`, `name_desc`, `price_asc`, `price_desc` |
+| `taxon[]` | Taxon codes (a product matches if it belongs to any of them) |
+| `price_min`, `price_max` | In the channel currency; a product matches if one of its variants is in range |
+| `in_stock` | `1` to hide out-of-stock products |
+| `page` | Page number |
+
+OpenSearch finds and ranks the products; the entities are then loaded from the database,
+so product cards, prices and promotions are rendered by Sylius exactly as in the catalog.
+Products disabled since the last indexation are dropped silently. If OpenSearch is down the
+page answers `503` with a friendly message.
+
+Tuning (fields and boosts, fuzziness, page size) is done under `akawaka_sylius_open_search.search`.
+Override `@AKAWAKASyliusOpenSearchPlugin/shop/search/index.html.twig` to change the markup.
