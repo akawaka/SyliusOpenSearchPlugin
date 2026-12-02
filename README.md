@@ -1,3 +1,14 @@
+<p align="center">
+    <img src="docs/logo-akawaka.png" width="500" alt="AKAWAKA">
+</p>
+
+<p align="center">
+AKAWAKA is a software development company specializing in e-commerce platforms and custom web applications. 
+We help businesses evolve or rebuild their platforms with a pragmatic approach: improving existing solutions or starting from scratch, notably with Sylius. 
+Our team also handles data migration, SEO preservation, and business continuity. 
+With strong expertise in PHP and Symfony, AKAWAKA builds web solutions tailored to our clients’ business needs.
+</p>
+
 <h1 align="center">Sylius OpenSearch Plugin</h1>
 
 <p align="center">Product search for Sylius 2 powered by OpenSearch: autocomplete, typo tolerance and synonyms.</p>
