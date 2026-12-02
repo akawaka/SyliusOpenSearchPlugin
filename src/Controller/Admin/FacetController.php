@@ -36,9 +36,9 @@ final class FacetController
 
     public function __invoke(Request $request): Response
     {
-        $code = (string) $request->query->get('taxon', '');
-        $taxon = '' === $code ? null : $this->taxonRepository->findOneBy(['code' => $code]);
-        if ('' !== $code && null === $taxon) {
+        $id = $request->query->getInt('taxon');
+        $taxon = 0 === $id ? null : $this->taxonRepository->find($id);
+        if (0 !== $id && null === $taxon) {
             return new RedirectResponse($this->urlGenerator->generate('akawaka_sylius_open_search_admin_facets'));
         }
 
@@ -52,13 +52,13 @@ final class FacetController
             $this->save($blocks, $data['blocks'], $taxon);
             $this->addFlash($request, 'success', 'akawaka_sylius_open_search.admin.facets.saved');
 
-            return new RedirectResponse($this->urlGenerator->generate('akawaka_sylius_open_search_admin_facets', null === $taxon ? [] : ['taxon' => $taxon->getCode()]));
+            return new RedirectResponse($this->urlGenerator->generate('akawaka_sylius_open_search_admin_facets', null === $taxon ? [] : ['taxon' => $taxon->getId()]));
         }
 
         return new Response($this->twig->render('@AKAWAKASyliusOpenSearchPlugin/admin/facet/index.html.twig', [
             'form' => $form->createView(),
             'taxon' => $taxon,
-            'taxons' => $this->getTaxonChoices(),
+            'configured_ids' => $this->getConfiguredTaxonIds(),
             'inherited_from' => null === $taxon || [] !== $blocks ? null : $this->findInheritedScope($taxon),
         ]));
     }
@@ -96,15 +96,18 @@ final class FacetController
         return null;
     }
 
-    /** @return array<string, string> */
-    private function getTaxonChoices(): array
+    /** @return array<int, int> ids of the taxons that have blocks of their own */
+    private function getConfiguredTaxonIds(): array
     {
-        $choices = [];
-        foreach ($this->taxonRepository->findBy([], ['left' => 'ASC']) as $taxon) {
-            $choices[sprintf('%s%s (%s)', str_repeat('— ', max(0, $taxon->getLevel())), (string) $taxon->getName(), (string) $taxon->getCode())] = (string) $taxon->getCode();
+        $ids = [];
+        foreach ($this->blockRepository->findAll() as $block) {
+            $id = $block->getTaxon()?->getId();
+            if (null !== $id) {
+                $ids[$id] = (int) $id;
+            }
         }
 
-        return $choices;
+        return array_values($ids);
     }
 
     private function addFlash(Request $request, string $type, string $message): void

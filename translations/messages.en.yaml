@@ -14,6 +14,7 @@ akawaka_sylius_open_search:
             targets: Also searches
             channel: Channel
             locale: Locale
+            configure: 'Configure filters'
             all: All
     form:
         synonym:
@@ -64,6 +65,8 @@ akawaka_sylius_open_search:
         facets:
             title: Search filters
             subheader: Blocks of the filter column of the category and search pages
+            all: 'All categories (default)'
+            configured: 'Has its own filters'
             scope: Configuration for
             default_scope: All categories (default configuration)
             scope_help: A category with its own blocks replaces the default ones, for itself and its sub-categories.

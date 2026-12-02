@@ -89,3 +89,12 @@ sylius_twig_hooks:
             content:
                 template: '@AKAWAKASyliusOpenSearchPlugin/admin/facet/content.html.twig'
                 priority: 0
+
+        'akawaka_sylius_open_search.admin.facets.index.sections#left':
+            tree:
+                component: 'sylius_admin:taxon:tree'
+                props:
+                    template: '@AKAWAKASyliusOpenSearchPlugin/admin/facet/tree.html.twig'
+                    selected_taxon_id: '@=_context.selected_taxon_id'
+                    configured_ids: '@=_context.configured_ids'
+                priority: 0

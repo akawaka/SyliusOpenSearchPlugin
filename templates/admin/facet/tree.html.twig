@@ -1,0 +1,34 @@
+{# Rendered with \Sylius\Bundle\AdminBundle\Twig\Component\Taxon\TreeComponent, like the tree of the taxon pages. #}
+
+{% import '@SyliusAdmin/shared/helper/loader.html.twig' as loader %}
+
+<div {{ attributes.defaults(stimulus_controller('@sylius/admin-bundle/taxon-tree', {autoOpen: true, treeData: this.tree|json_encode})) }}>
+    <div class="card mb-5">
+        {{ loader.render() }}
+        <div class="card-body">
+            <div class="d-flex justify-content-between mb-1" data-test-facet-scope-item="">
+                <a href="{{ path('akawaka_sylius_open_search_admin_facets') }}" class="link-reset {{ selected_taxon_id ? '' : 'fw-bold' }}">
+                    <span class="ps-2">{{ 'akawaka_sylius_open_search.admin.facets.all'|trans }}</span>
+                </a>
+            </div>
+            <div class="d-none" {{ stimulus_target('@sylius/admin-bundle/taxon-tree', 'itemPrototyp') }}>
+                <div class="d-flex justify-content-between infinite-tree-item" {{ sylius_test_html_attribute('tree-taxon', '__TAXON_NAME__') }}>
+                    <div class="infinite-tree-node">
+                        <span class="infinite-tree-toggler" data-infinite-tree-toggler></span>
+                        <a href="{{ path('akawaka_sylius_open_search_admin_facets', {taxon: '__TAXON_ID__'}) }}" class="infinite-tree-toggler infinite-tree-title link-reset" title="__TAXON_NAME__">__TAXON_NAME__</a>
+                    </div>
+
+                    <a href="{{ path('akawaka_sylius_open_search_admin_facets', {taxon: '__TAXON_ID__'}) }}" class="btn btn-icon btn-sm w-4" data-bs-toggle="tooltip" data-bs-title="{{ 'akawaka_sylius_open_search.admin.facets.configure'|trans }}">
+                        {{ ux_icon('tabler:pencil') }}
+                    </a>
+                </div>
+            </div>
+            <div {{ stimulus_target('@sylius/admin-bundle/taxon-tree', 'tree') }} {{ sylius_test_html_attribute('tree-taxons') }}></div>
+        </div>
+    </div>
+</div>
+
+<style>
+    {% if selected_taxon_id %}.infinite-tree-item[data-id="{{ selected_taxon_id }}"] { background: var(--tblr-active-bg, rgba(32, 107, 196, .08)); font-weight: 600; }{% endif %}
+    {% for id in configured_ids %}.infinite-tree-item[data-id="{{ id }}"] .infinite-tree-title::after { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-left: .5rem; border-radius: 50%; background: var(--tblr-primary, #206bc4); }{% endfor %}
+</style>

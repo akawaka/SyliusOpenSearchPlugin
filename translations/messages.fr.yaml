@@ -14,6 +14,7 @@ akawaka_sylius_open_search:
             targets: Cherche aussi
             channel: Canal
             locale: Langue
+            configure: 'Configurer les filtres'
             all: Tous
     form:
         synonym:
@@ -64,6 +65,8 @@ akawaka_sylius_open_search:
         facets:
             title: Filtres de recherche
             subheader: Blocs de la colonne de filtres des pages catégorie et recherche
+            all: 'Toutes les catégories (par défaut)'
+            configured: 'A ses propres filtres'
             scope: Configuration pour
             default_scope: Toutes les catégories (configuration par défaut)
             scope_help: Une catégorie qui a ses propres blocs remplace ceux par défaut, pour elle-même et ses sous-catégories.

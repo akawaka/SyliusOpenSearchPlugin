@@ -19,21 +19,11 @@
     <div class="container-xl">
         {% include '@SyliusAdmin/shared/crud/common/content/flashes.html.twig' %}
 
-        <form method="get" action="{{ path('akawaka_sylius_open_search_admin_facets') }}" class="card mb-3" data-test-facet-scope>
-            <div class="card-body row align-items-end">
-                <div class="col-12 col-md">
-                    <label class="form-label" for="facet-scope">{{ 'akawaka_sylius_open_search.admin.facets.scope'|trans }}</label>
-                    <select id="facet-scope" name="taxon" class="form-select" onchange="this.form.submit()">
-                        <option value="">{{ 'akawaka_sylius_open_search.admin.facets.default_scope'|trans }}</option>
-                        {% for label, code in hook_context.taxons %}
-                            <option value="{{ code }}" {{ taxon is not null and taxon.code == code ? 'selected' }}>{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                    <div class="form-hint">{{ 'akawaka_sylius_open_search.admin.facets.scope_help'|trans }}</div>
-                </div>
+        <div class="row">
+            <div class="col-12 col-lg-4">
+                {% hook 'sections#left' with { selected_taxon_id: taxon is null ? null : taxon.id, configured_ids: hook_context.configured_ids } %}
             </div>
-        </form>
-
+            <div class="col-12 col-lg-8">
         {% if taxon is not null and form.blocks|length == 0 %}
             <div class="alert alert-info" data-test-facet-inherited>
                 {% if (hook_context.inherited_from ?? null) is not null %}
@@ -63,6 +53,8 @@
             </div>
             {{ form_rest(form) }}
         {{ form_end(form, {render_rest: false}) }}
+            </div>
+        </div>
     </div>
 </div>
 </div>
