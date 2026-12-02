@@ -19,10 +19,13 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
     {
         $config = $this->processConfiguration(new Configuration(), $configs);
 
-        $container->setParameter('akawaka_sylius_open_search.connection', $config['connection']);
         $container->setParameter('akawaka_sylius_open_search.index_prefix', $config['index_prefix']);
-        $container->setParameter('akawaka_sylius_open_search.search', $config['search']);
-        $container->setParameter('akawaka_sylius_open_search.autocomplete', $config['autocomplete']);
+        foreach (['connection', 'indexing', 'search', 'autocomplete'] as $section) {
+            $container->setParameter('akawaka_sylius_open_search.' . $section, $config[$section]);
+            foreach ($config[$section] as $key => $value) {
+                $container->setParameter(sprintf('akawaka_sylius_open_search.%s.%s', $section, $key), $value);
+            }
+        }
 
         $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/../../config'));
 

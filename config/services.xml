@@ -10,6 +10,42 @@
     </imports>
 
     <services>
-        <!-- Put your services here -->
+        <service id="akawaka_sylius_open_search.client" class="OpenSearch\Client">
+            <factory class="AKAWAKA\SyliusOpenSearchPlugin\Client\ClientFactory" method="create" />
+            <argument>%akawaka_sylius_open_search.connection%</argument>
+        </service>
+
+        <service id="akawaka_sylius_open_search.index.name_provider" class="AKAWAKA\SyliusOpenSearchPlugin\Index\IndexNameProvider">
+            <argument>%akawaka_sylius_open_search.index_prefix%</argument>
+            <argument type="service" id="clock" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.index.definition_provider" class="AKAWAKA\SyliusOpenSearchPlugin\Index\IndexDefinitionProvider">
+            <argument>%akawaka_sylius_open_search.indexing.number_of_shards%</argument>
+            <argument>%akawaka_sylius_open_search.indexing.number_of_replicas%</argument>
+        </service>
+
+        <service id="akawaka_sylius_open_search.index.manager" class="AKAWAKA\SyliusOpenSearchPlugin\Index\IndexManager">
+            <argument type="service" id="akawaka_sylius_open_search.client" />
+            <argument type="service" id="akawaka_sylius_open_search.index.name_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.index.definition_provider" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.document.product_factory" class="AKAWAKA\SyliusOpenSearchPlugin\Document\ProductDocumentFactory" />
+
+        <service id="akawaka_sylius_open_search.indexer.product_reindexer" class="AKAWAKA\SyliusOpenSearchPlugin\Indexer\ProductReindexer">
+            <argument type="service" id="doctrine.orm.entity_manager" />
+            <argument type="service" id="sylius.repository.channel" />
+            <argument type="service" id="akawaka_sylius_open_search.index.manager" />
+            <argument type="service" id="akawaka_sylius_open_search.index.name_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.document.product_factory" />
+            <argument>%sylius.model.product.class%</argument>
+            <argument>%akawaka_sylius_open_search.indexing.batch_size%</argument>
+        </service>
+
+        <service id="akawaka_sylius_open_search.command.reindex" class="AKAWAKA\SyliusOpenSearchPlugin\Command\ReindexCommand">
+            <argument type="service" id="akawaka_sylius_open_search.indexer.product_reindexer" />
+            <tag name="console.command" />
+        </service>
     </services>
 </container>

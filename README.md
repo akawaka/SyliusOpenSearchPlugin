@@ -127,3 +127,30 @@ To be able to set up a plugin's database, remember to configure your database cr
     vendor/bin/console sylius:fixtures:load -n
     symfony server:start -d
     ```
+
+## OpenSearch indexing
+
+Start OpenSearch (and Dashboards on http://localhost:5601) for development:
+
+```bash
+docker compose up -d opensearch
+export OPENSEARCH_URL=http://localhost:9200
+```
+
+Rebuild the product indices — one per channel and locale, exposed through the alias
+`{index_prefix}_{channel}_{locale}` (e.g. `sylius_product_fashion_web_en_us`):
+
+```bash
+bin/console akawaka:opensearch:reindex                       # everything
+bin/console akawaka:opensearch:reindex --channel=FASHION_WEB --locale=en_US
+```
+
+A new timestamped index is filled next to the live one, then the alias is switched
+atomically and the previous index is removed: searches are never interrupted, and a
+failure leaves the live index untouched.
+
+Analyzers are provided for English and French (stemming, stop words, elision, accent
+folding); other locales use a plain lowercase/ascii-folding chain.
+
+Integration tests run against a real OpenSearch (`OPENSEARCH_URL`, default
+`http://localhost:9200`) and are skipped when it is unreachable.
