@@ -91,6 +91,7 @@ akawaka_sylius_open_search:
         fuzzy_prefix_length: 1
         fuzzy_max_expansions: 50
         per_page: 12
+        per_page_options: [12, 24, 48]   # choices of the "Show" menu
     autocomplete:
         min_length: 2
         product_suggestions: 5
@@ -154,6 +155,7 @@ Integration tests run against a real OpenSearch (`OPENSEARCH_URL`, default
 | `taxon[]` | Taxon codes (a product matches if it belongs to any of them) |
 | `price_min`, `price_max` | In the channel currency; a product matches if one of its variants is in range |
 | `in_stock` | `1` to hide out-of-stock products |
+| `limit` | Page size, one of `search.per_page_options` (default `search.per_page`) |
 | `page` | Page number |
 
 OpenSearch finds and ranks the products; the entities are then loaded from the database,
@@ -162,7 +164,11 @@ Products disabled since the last indexation are dropped silently. If OpenSearch 
 page answers `503` with a friendly message.
 
 Tuning (fields and boosts, fuzziness, page size) is done under `akawaka_sylius_open_search.search`.
-Override `@AKAWAKASyliusOpenSearchPlugin/shop/search/index.html.twig` to change the markup.
+The page reuses the markup and classes of the Sylius product listing (breadcrumbs, search field, "Show" and "Sort" menus, product grid, pagination) so it matches the rest of the catalog. Override `@AKAWAKASyliusOpenSearchPlugin/shop/search/index.html.twig` to change it.
+
+Browser test: `BASE_URL=http://127.0.0.1:8080 node tests/E2E/search_page.mjs`.
+
+**Note**: results are sorted by the price of their cheapest variant, whereas a product card shows the price of its first variant.
 
 ## Autocomplete
 

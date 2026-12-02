@@ -125,6 +125,7 @@
             <argument type="service" id="sylius.repository.taxon" />
             <argument type="service" id="twig" />
             <argument>%akawaka_sylius_open_search.search.per_page%</argument>
+            <argument>%akawaka_sylius_open_search.search.per_page_options%</argument>
             <tag name="controller.service_arguments" />
         </service>
 

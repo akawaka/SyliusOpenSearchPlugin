@@ -31,6 +31,8 @@ final class SearchController
         private readonly RepositoryInterface $taxonRepository,
         private readonly Environment $twig,
         private readonly int $perPage,
+        /** @var array<int, int> */
+        private readonly array $perPageOptions = [],
     ) {
     }
 
@@ -44,7 +46,7 @@ final class SearchController
             $this->localeContext->getLocaleCode(),
             $this->getString($request, 'q'),
             max(1, $request->query->getInt('page', 1)),
-            $this->perPage,
+            $this->getPerPage($request),
             $this->getString($request, 'sort', SearchCriteria::SORT_RELEVANCE),
             array_values(array_filter($request->query->all('taxon'), 'is_string')),
             $this->toMinorUnits($this->getString($request, 'price_min')),
@@ -62,6 +64,7 @@ final class SearchController
                 'paginator' => null,
                 'facets' => [],
                 'total' => 0,
+                'limits' => $this->getLimits(),
             ]), Response::HTTP_SERVICE_UNAVAILABLE);
         }
 
@@ -86,6 +89,7 @@ final class SearchController
             'paginator' => $paginator,
             'facets' => $this->buildTaxonFacets($result->taxonFacets, $criteria->taxons),
             'total' => $result->total,
+            'limits' => $this->getLimits(),
             'sorts' => SearchCriteria::SORTS,
             'price_min' => $this->getString($request, 'price_min'),
             'price_max' => $this->getString($request, 'price_max'),
@@ -118,6 +122,22 @@ final class SearchController
         usort($facets, static fn (array $a, array $b): int => [$b['count'], $a['name']] <=> [$a['count'], $b['name']]);
 
         return $facets;
+    }
+
+    /** @return array<int, int> */
+    private function getLimits(): array
+    {
+        $limits = array_values(array_unique([$this->perPage, ...$this->perPageOptions]));
+        sort($limits);
+
+        return $limits;
+    }
+
+    private function getPerPage(Request $request): int
+    {
+        $limit = $request->query->getInt('limit');
+
+        return in_array($limit, $this->getLimits(), true) ? $limit : $this->perPage;
     }
 
     private function getString(Request $request, string $key, string $default = ''): string
