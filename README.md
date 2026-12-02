@@ -24,7 +24,37 @@ With strong expertise in PHP and Symfony, AKAWAKA builds web solutions tailored 
 
 Requirements: PHP 8.2+, Sylius 2.2+, an OpenSearch 2.x server.
 
-1. Install the plugin and register the bundle:
+1. Add the [Akawaka Flex recipes](https://github.com/akawaka/symfony-recipes) endpoint to your project, then require the plugin:
+
+    ```bash
+    composer config --json extra.symfony.endpoint '["https://api.github.com/repos/akawaka/symfony-recipes/contents/index.json?ref=flex/main","flex://defaults"]'
+    composer require akawaka/sylius-open-search-plugin
+    ```
+
+    Symfony Flex registers the bundle, creates `config/packages/akawaka_sylius_open_search.yaml` and `config/routes/akawaka_sylius_open_search.yaml`, and adds `OPENSEARCH_URL` to your `.env` (see [Manual installation](#manual-installation-without-flex) for their content).
+
+2. Point the plugin to OpenSearch (`OPENSEARCH_URL` in `.env`, `http://localhost:9200` by default) and create the tables of the synonyms and of the facet blocks:
+
+    ```bash
+    bin/console doctrine:migrations:migrate
+    ```
+
+3. Build the indices (see [OpenSearch indexing](#opensearch-indexing)):
+
+    ```bash
+    bin/console akawaka:opensearch:reindex
+    ```
+
+4. Add the frontend entrypoint to your shop bundle (see [Frontend assets](#frontend-assets)).
+
+For development, `docker compose up -d opensearch` starts a single-node OpenSearch with security disabled.
+**Do not use that setup in production**: enable the security plugin and set `connection.username`, `connection.password` and `connection.ssl_verification`.
+
+### Manual installation (without Flex)
+
+Replace the first step above with:
+
+1. Require the plugin and register the bundle:
 
     ```bash
     composer require akawaka/sylius-open-search-plugin
@@ -56,26 +86,7 @@ Requirements: PHP 8.2+, Sylius 2.2+, an OpenSearch 2.x server.
         prefix: '/%sylius_admin.path_name%'
     ```
 
-3. Point the plugin to OpenSearch and create the table of the synonyms:
-
-    ```dotenv
-    OPENSEARCH_URL=http://localhost:9200
-    ```
-
-    ```bash
-    bin/console doctrine:migrations:migrate
-    ```
-
-4. Build the indices (see [OpenSearch indexing](#opensearch-indexing)):
-
-    ```bash
-    bin/console akawaka:opensearch:reindex
-    ```
-
-5. Add the frontend entrypoint to your shop bundle (see [Frontend assets](#frontend-assets)).
-
-For development, `docker compose up -d opensearch` starts a single-node OpenSearch with security disabled.
-**Do not use that setup in production**: enable the security plugin and set `connection.username`, `connection.password` and `connection.ssl_verification`.
+3. Set `OPENSEARCH_URL` in your `.env` (the default is `http://localhost:9200`).
 
 ## Configuration reference
 
