@@ -1,5 +1,6 @@
 akawaka_sylius_open_search:
     ui:
+        availability: Disponibilité
         search: Recherche
         placeholder: Que recherchez-vous ?
         sort_by: Trier par
@@ -20,6 +21,7 @@ akawaka_sylius_open_search:
         see_all: 'Voir tous les résultats pour « %query% »'
         suggestions_available: '{1} 1 suggestion disponible|]1,Inf[ %count% suggestions disponibles'
     sort:
+        position: Par défaut
         relevance: Pertinence
         newest: Plus récents
         name_asc: Nom (A à Z)

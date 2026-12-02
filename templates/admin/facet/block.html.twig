@@ -1,0 +1,21 @@
+<div class="card mb-2" draggable="true" data-facet-block data-test-facet-block>
+    <div class="card-body">
+        <div class="row row-gap-2 align-items-start">
+            <div class="col-auto pt-2 text-secondary" style="cursor: grab" title="{{ 'akawaka_sylius_open_search.admin.facets.drag'|trans }}">{{ ux_icon('tabler:grip-vertical', {class: 'icon icon-1'}) }}</div>
+            <div class="col-12 col-md-3">{{ form_row(block.type, {attr: {'data-facet-type': ''}}) }}</div>
+            <div class="col-12 col-md-3">{{ form_row(block.title) }}</div>
+            <div class="col-12 col-md-3" data-facet-only="taxon">{{ form_row(block.mode) }}</div>
+            <div class="col-12 col-md-3" data-facet-only="option">{{ form_row(block.optionCode) }}</div>
+            <div class="col-12 col-md-3" data-facet-only="attribute">{{ form_row(block.attributeCode) }}</div>
+            <div class="col-6 col-md-1" data-facet-only="taxon option attribute">{{ form_row(block.limit) }}</div>
+            <div class="col-6 col-md-auto pt-md-4">{{ form_row(block.enabled) }}</div>
+            <div class="col-12 col-md-auto ms-md-auto pt-md-4 d-flex gap-1">
+                <button type="button" class="btn btn-icon" data-facet-up aria-label="{{ 'akawaka_sylius_open_search.admin.facets.up'|trans }}">{{ ux_icon('tabler:arrow-up', {class: 'icon icon-1'}) }}</button>
+                <button type="button" class="btn btn-icon" data-facet-down aria-label="{{ 'akawaka_sylius_open_search.admin.facets.down'|trans }}">{{ ux_icon('tabler:arrow-down', {class: 'icon icon-1'}) }}</button>
+                <button type="button" class="btn btn-icon text-danger" data-facet-remove aria-label="{{ 'akawaka_sylius_open_search.admin.facets.remove'|trans }}">{{ ux_icon('tabler:trash', {class: 'icon icon-1'}) }}</button>
+            </div>
+        </div>
+        {{ form_widget(block.position, {type: 'hidden', attr: {'data-facet-position': ''}}) }}
+        {{ form_errors(block) }}
+    </div>
+</div>

@@ -1,0 +1,124 @@
+{% set hook_context = hookable_metadata.context %}
+{% set form = hook_context.form %}
+{% set taxon = hook_context.taxon ?? null %}
+{% form_theme form '@SyliusAdmin/shared/form_theme.html.twig' %}
+
+<div class="page-wrapper">
+<div class="page-header">
+    <div class="container-xl">
+        <div class="row mt-3 row-gap-2 align-items-center">
+            <div class="col">
+                <h1 class="page-title">{{ 'akawaka_sylius_open_search.admin.facets.title'|trans }}</h1>
+                <div class="text-secondary mt-1">{{ 'akawaka_sylius_open_search.admin.facets.subheader'|trans }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="page-body">
+    <div class="container-xl">
+        {% include '@SyliusAdmin/shared/crud/common/content/flashes.html.twig' %}
+
+        <form method="get" action="{{ path('akawaka_sylius_open_search_admin_facets') }}" class="card mb-3" data-test-facet-scope>
+            <div class="card-body row align-items-end">
+                <div class="col-12 col-md">
+                    <label class="form-label" for="facet-scope">{{ 'akawaka_sylius_open_search.admin.facets.scope'|trans }}</label>
+                    <select id="facet-scope" name="taxon" class="form-select" onchange="this.form.submit()">
+                        <option value="">{{ 'akawaka_sylius_open_search.admin.facets.default_scope'|trans }}</option>
+                        {% for label, code in hook_context.taxons %}
+                            <option value="{{ code }}" {{ taxon is not null and taxon.code == code ? 'selected' }}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-hint">{{ 'akawaka_sylius_open_search.admin.facets.scope_help'|trans }}</div>
+                </div>
+            </div>
+        </form>
+
+        {% if taxon is not null and form.blocks|length == 0 %}
+            <div class="alert alert-info" data-test-facet-inherited>
+                {% if (hook_context.inherited_from ?? null) is not null %}
+                    {{ 'akawaka_sylius_open_search.admin.facets.inherited_from'|trans({'%taxon%': hook_context.inherited_from.name}) }}
+                {% else %}
+                    {{ 'akawaka_sylius_open_search.admin.facets.inherited_default'|trans }}
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {{ form_start(form, {attr: {novalidate: 'novalidate', id: 'facet-form'}}) }}
+            {{ form_errors(form) }}
+            <div id="facet-blocks"
+                 data-prototype="{{ include('@AKAWAKASyliusOpenSearchPlugin/admin/facet/block.html.twig', {block: form.blocks.vars.prototype})|e('html_attr') }}"
+                 data-index="{{ form.blocks|length }}">
+                {% for block in form.blocks %}
+                    {{ include('@AKAWAKASyliusOpenSearchPlugin/admin/facet/block.html.twig', {block: block}) }}
+                {% endfor %}
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+                <button type="button" class="btn" id="facet-add" data-test-facet-add>
+                    {{ ux_icon('tabler:plus', {class: 'icon icon-1'}) }}
+                    {{ 'akawaka_sylius_open_search.admin.facets.add'|trans }}
+                </button>
+                <button type="submit" class="btn btn-primary" data-test-facet-save>{{ 'akawaka_sylius_open_search.admin.facets.save'|trans }}</button>
+            </div>
+            {{ form_rest(form) }}
+        {{ form_end(form, {render_rest: false}) }}
+    </div>
+</div>
+</div>
+
+<script>
+(function () {
+    var container = document.getElementById('facet-blocks');
+    if (!container) { return; }
+
+    function refresh(block) {
+        var type = block.querySelector('[data-facet-type]').value;
+        block.querySelectorAll('[data-facet-only]').forEach(function (field) {
+            field.hidden = field.getAttribute('data-facet-only').split(' ').indexOf(type) === -1;
+        });
+    }
+
+    function bind(block) {
+        block.querySelector('[data-facet-type]').addEventListener('change', function () { refresh(block); });
+        block.querySelector('[data-facet-remove]').addEventListener('click', function () { block.remove(); renumber(); });
+        block.querySelector('[data-facet-up]').addEventListener('click', function () { if (block.previousElementSibling) { container.insertBefore(block, block.previousElementSibling); renumber(); } });
+        block.querySelector('[data-facet-down]').addEventListener('click', function () { if (block.nextElementSibling) { container.insertBefore(block.nextElementSibling, block); renumber(); } });
+        block.addEventListener('dragstart', function (event) { block.classList.add('opacity-50'); event.dataTransfer.setData('text/plain', ''); container.dragged = block; });
+        block.addEventListener('dragend', function () { block.classList.remove('opacity-50'); container.dragged = null; renumber(); });
+        refresh(block);
+    }
+
+    // The visual order is the saved order: positions are rewritten from it.
+    function renumber() {
+        container.querySelectorAll('[data-facet-block]').forEach(function (block, index) {
+            block.querySelector('[data-facet-position]').value = index;
+        });
+    }
+
+    container.addEventListener('dragover', function (event) {
+        var dragged = container.dragged;
+        if (!dragged) { return; }
+        event.preventDefault();
+        var target = event.target.closest('[data-facet-block]');
+        if (target && target !== dragged) {
+            var after = event.clientY > target.getBoundingClientRect().top + target.offsetHeight / 2;
+            container.insertBefore(dragged, after ? target.nextElementSibling : target);
+        }
+    });
+
+    container.querySelectorAll('[data-facet-block]').forEach(bind);
+    renumber();
+
+    document.getElementById('facet-add').addEventListener('click', function () {
+        var index = parseInt(container.getAttribute('data-index'), 10);
+        container.setAttribute('data-index', index + 1);
+        var holder = document.createElement('div');
+        holder.innerHTML = container.getAttribute('data-prototype').replace(/__name__/g, index);
+        var block = holder.firstElementChild;
+        container.appendChild(block);
+        bind(block);
+        renumber();
+    });
+})();
+</script>

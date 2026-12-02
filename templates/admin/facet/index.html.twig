@@ -1,0 +1,22 @@
+{% extends '@SyliusAdmin/shared/layout/base.html.twig' %}
+
+{% block title %}{{ 'akawaka_sylius_open_search.admin.facets.title'|trans }} | {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% hook ['akawaka_sylius_open_search.admin.facets.index', 'sylius_admin.common.index'] with {
+        form: form,
+        taxon: taxon,
+        taxons: taxons,
+        inherited_from: inherited_from,
+    } %}
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {% hook 'sylius_admin.common.index#stylesheets' %}
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {% hook 'sylius_admin.common.index#javascripts' %}
+{% endblock %}

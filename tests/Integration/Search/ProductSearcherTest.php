@@ -9,6 +9,7 @@ use AKAWAKA\SyliusOpenSearchPlugin\Exception\SearchUnavailableException;
 use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexDefinitionProvider;
 use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexManager;
 use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexNameProvider;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\ProductSearcher;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteria;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder;
@@ -48,9 +49,20 @@ final class ProductSearcherTest extends TestCase
         $alias = $names->getAlias('WEB', 'en_US');
         $index = $manager->createIndex($alias, 'en_US');
         $manager->bulkIndex($index, [
-            '1' => $this->document(1, 'Red coffee mug', 'MUG-RED', 1200, 1500, ['mugs', 'kitchen'], true, '2026-01-01T00:00:00+00:00'),
-            '2' => $this->document(2, 'Green tea pot', 'POT-GREEN', 3000, 3000, ['teapots', 'kitchen'], true, '2026-02-01T00:00:00+00:00'),
-            '3' => $this->document(3, 'Blue coffee cup', 'CUP-BLUE', 500, 500, ['mugs', 'kitchen'], false, '2026-03-01T00:00:00+00:00'),
+            '1' => $this->document(1, 'Red coffee mug', 'MUG-RED', 1200, 1500, ['mugs', 'kitchen'], true, '2026-01-01T00:00:00+00:00', [
+                'options' => [['code' => 'color', 'value' => 'red', 'label' => 'Red'], ['code' => 'size', 'value' => 'm', 'label' => 'M']],
+                'attributes' => [['code' => 'material', 'name' => 'Material', 'value' => 'ceramic']],
+                'taxon_positions' => [['taxon' => 'mugs', 'position' => 2]],
+            ]),
+            '2' => $this->document(2, 'Green tea pot', 'POT-GREEN', 3000, 3000, ['teapots', 'kitchen'], true, '2026-02-01T00:00:00+00:00', [
+                'options' => [['code' => 'color', 'value' => 'green', 'label' => 'Green']],
+                'attributes' => [['code' => 'material', 'name' => 'Material', 'value' => 'steel']],
+            ]),
+            '3' => $this->document(3, 'Blue coffee cup', 'CUP-BLUE', 500, 500, ['mugs', 'kitchen'], false, '2026-03-01T00:00:00+00:00', [
+                'options' => [['code' => 'color', 'value' => 'blue', 'label' => 'Blue'], ['code' => 'size', 'value' => 'm', 'label' => 'M']],
+                'attributes' => [['code' => 'material', 'name' => 'Material', 'value' => 'ceramic']],
+                'taxon_positions' => [['taxon' => 'mugs', 'position' => 1]],
+            ]),
             '4' => $this->document(4, 'Coffee grinder', 'GRIND-1', null, null, ['appliances'], true, '2026-04-01T00:00:00+00:00'),
         ]);
         $manager->refresh($index);
@@ -111,11 +123,67 @@ final class ProductSearcherTest extends TestCase
 
     public function test_taxon_filter_keeps_sibling_taxons_in_the_facets(): void
     {
-        $result = $this->searcher->search(new SearchCriteria('WEB', 'en_US', taxons: ['teapots']));
+        $result = $this->searcher->search(new SearchCriteria('WEB', 'en_US', taxons: ['teapots'], facets: [new FacetDefinition('t', FacetDefinition::TYPE_TAXON, limit: 50)]));
 
         self::assertSame([2], $result->productIds);
         self::assertSame(1, $result->total);
-        self::assertEquals(['kitchen' => 3, 'mugs' => 2, 'teapots' => 1, 'appliances' => 1], $result->taxonFacets);
+        self::assertEquals(['kitchen' => 3, 'mugs' => 2, 'teapots' => 1, 'appliances' => 1], $result->facets['t']['values']);
+    }
+
+    public function test_taxon_facet_only_counts_the_requested_taxons(): void
+    {
+        $result = $this->searcher->search(new SearchCriteria('WEB', 'en_US', taxonScope: 'kitchen', facets: [
+            new FacetDefinition('t', FacetDefinition::TYPE_TAXON, include: ['mugs', 'teapots', 'appliances']),
+        ]));
+
+        self::assertSame(3, $result->total);
+        self::assertEquals(['mugs' => 2, 'teapots' => 1], $result->facets['t']['values']);
+    }
+
+    public function test_option_facet_keeps_the_values_of_its_own_selection_but_not_the_other_filters(): void
+    {
+        $facets = [
+            new FacetDefinition('color', FacetDefinition::TYPE_OPTION, 'color'),
+            new FacetDefinition('size', FacetDefinition::TYPE_OPTION, 'size'),
+            new FacetDefinition('stock', FacetDefinition::TYPE_STOCK),
+        ];
+        $result = $this->searcher->search(new SearchCriteria('WEB', 'en_US', options: ['color' => ['red'], 'size' => ['m']], facets: $facets));
+
+        self::assertSame([1], $result->productIds);
+        self::assertEquals([
+            ['value' => 'blue', 'label' => 'Blue', 'count' => 1],
+            ['value' => 'red', 'label' => 'Red', 'count' => 1],
+        ], $this->sortByValue($result->facets['color']['values']), 'the size selection narrows the colors, the color selection does not');
+        self::assertEquals([['value' => 'm', 'label' => 'M', 'count' => 1]], $result->facets['size']['values'], 'only the red products have the other sizes');
+        self::assertSame(['count' => 1], $result->facets['stock']);
+    }
+
+    public function test_attribute_facet(): void
+    {
+        $result = $this->searcher->search(new SearchCriteria('WEB', 'en_US', attributes: ['material' => ['steel']], facets: [
+            new FacetDefinition('material', FacetDefinition::TYPE_ATTRIBUTE, 'material'),
+        ]));
+
+        self::assertSame([2], $result->productIds);
+        self::assertEquals([
+            ['value' => 'ceramic', 'label' => 'ceramic', 'count' => 2],
+            ['value' => 'steel', 'label' => 'steel', 'count' => 1],
+        ], $result->facets['material']['values']);
+    }
+
+    public function test_price_facet_gives_the_bounds_of_the_other_filters_results(): void
+    {
+        $result = $this->searcher->search(new SearchCriteria('WEB', 'en_US', priceMin: 2000, taxons: ['mugs'], facets: [new FacetDefinition('p', FacetDefinition::TYPE_PRICE)]));
+
+        self::assertSame([], $result->productIds);
+        self::assertSame(['min' => 500, 'max' => 1500], $result->facets['p']);
+    }
+
+    public function test_position_sort_inside_a_taxon(): void
+    {
+        $result = $this->searcher->search(new SearchCriteria('WEB', 'en_US', sort: SearchCriteria::SORT_POSITION, taxonScope: 'mugs'));
+
+        self::assertSame([3, 1], $result->productIds);
     }
 
     public function test_pagination(): void
@@ -140,6 +208,18 @@ final class ProductSearcherTest extends TestCase
         ))->search(new SearchCriteria('WEB', 'en_US', 'mug'));
     }
 
+    /**
+     * @param array<int, array{value: string, label: string, count: int}> $values
+     *
+     * @return array<int, array{value: string, label: string, count: int}>
+     */
+    private function sortByValue(array $values): array
+    {
+        usort($values, static fn (array $a, array $b): int => $a['value'] <=> $b['value']);
+
+        return $values;
+    }
+
     /** @return array<int, int> */
     private function ids(string $query, string $sort = SearchCriteria::SORT_RELEVANCE): array
     {
@@ -147,13 +227,14 @@ final class ProductSearcherTest extends TestCase
     }
 
     /**
-     * @param array<int, string> $taxons
+     * @param array<int, string>   $taxons
+     * @param array<string, mixed> $extra  more fields of the document (options, attributes, taxon positions)
      *
      * @return array<string, mixed>
      */
-    private function document(int $id, string $name, string $sku, ?int $priceMin, ?int $priceMax, array $taxons, bool $inStock, string $createdAt): array
+    private function document(int $id, string $name, string $sku, ?int $priceMin, ?int $priceMax, array $taxons, bool $inStock, string $createdAt, array $extra = []): array
     {
-        return [
+        return $extra + [
             'id' => $id,
             'code' => $sku,
             'name' => $name,

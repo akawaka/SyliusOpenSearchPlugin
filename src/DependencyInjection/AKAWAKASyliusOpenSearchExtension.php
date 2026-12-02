@@ -25,7 +25,7 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
         $config = $this->processConfiguration(new Configuration(), $configs);
 
         $container->setParameter('akawaka_sylius_open_search.index_prefix', $config['index_prefix']);
-        foreach (['connection', 'indexing', 'synonyms', 'search', 'autocomplete'] as $section) {
+        foreach (['connection', 'indexing', 'synonyms', 'search', 'facets', 'autocomplete'] as $section) {
             $container->setParameter('akawaka_sylius_open_search.' . $section, $config[$section]);
             foreach ($config[$section] as $key => $value) {
                 $container->setParameter(sprintf('akawaka_sylius_open_search.%s.%s', $section, $key), $value);
@@ -41,6 +41,10 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
 
         if (!$config['indexing']['incremental']['enabled']) {
             $container->removeDefinition('akawaka_sylius_open_search.listener.product_change');
+        }
+
+        if (!$config['facets']['taxon_page']) {
+            $container->removeDefinition('akawaka_sylius_open_search.listener.taxon_page_controller');
         }
 
         if (!$config['synonyms']['sync_on_change']) {

@@ -44,6 +44,7 @@ final class ProductDocumentFactory implements ProductDocumentFactoryInterface
             'main_taxon' => $product->getMainTaxon()?->getCode(),
             'taxons' => $taxons['codes'],
             'taxon_names' => $taxons['names'],
+            'taxon_positions' => $this->getTaxonPositions($product),
             'attributes' => $this->getAttributes($product, $channel, $localeCode),
             'options' => $this->getOptions($variants, $localeCode),
             'price_min' => $priceMin,
@@ -125,6 +126,24 @@ final class ProductDocumentFactory implements ProductDocumentFactoryInterface
         }
 
         return ['codes' => array_values($codes), 'names' => array_values($names)];
+    }
+
+    /**
+     * Position of the product inside each of its own taxons (the order of the taxon page).
+     *
+     * @return array<int, array{taxon: string, position: int}>
+     */
+    private function getTaxonPositions(ProductInterface $product): array
+    {
+        $positions = [];
+        foreach ($product->getProductTaxons() as $productTaxon) {
+            $code = $productTaxon->getTaxon()?->getCode();
+            if (null !== $code) {
+                $positions[] = ['taxon' => $code, 'position' => (int) $productTaxon->getPosition()];
+            }
+        }
+
+        return $positions;
     }
 
     /** @return array<int, array{code: string, name: string, value: string}> */

@@ -117,16 +117,65 @@
             <argument type="service" id="sylius.repository.product" />
         </service>
 
-        <service id="AKAWAKA\SyliusOpenSearchPlugin\Controller\Shop\SearchController" public="true">
-            <argument type="service" id="akawaka_sylius_open_search.search.product_searcher" />
-            <argument type="service" id="akawaka_sylius_open_search.search.searched_products_provider" />
-            <argument type="service" id="sylius.context.channel" />
-            <argument type="service" id="sylius.context.locale" />
-            <argument type="service" id="sylius.repository.taxon" />
-            <argument type="service" id="twig" />
+        <service id="akawaka_sylius_open_search.search.criteria_factory" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteriaFactory">
             <argument>%akawaka_sylius_open_search.search.per_page%</argument>
             <argument>%akawaka_sylius_open_search.search.per_page_options%</argument>
+        </service>
+
+        <service id="akawaka_sylius_open_search.facet.sidebar_builder" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetSidebarBuilder">
+            <argument type="service" id="akawaka_sylius_open_search.repository.facet_block" />
+            <argument type="service" id="sylius.repository.taxon" />
+            <argument type="service" id="sylius.repository.product_option" />
+            <argument type="service" id="sylius.repository.product_attribute" />
+            <argument type="service" id="translator" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.search.listing_provider" class="AKAWAKA\SyliusOpenSearchPlugin\Search\ListingProvider">
+            <argument type="service" id="akawaka_sylius_open_search.search.product_searcher" />
+            <argument type="service" id="akawaka_sylius_open_search.search.searched_products_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.search.criteria_factory" />
+            <argument type="service" id="akawaka_sylius_open_search.facet.sidebar_builder" />
+        </service>
+
+        <service id="AKAWAKA\SyliusOpenSearchPlugin\Controller\Shop\SearchController" public="true">
+            <argument type="service" id="akawaka_sylius_open_search.search.listing_provider" />
+            <argument type="service" id="sylius.context.channel" />
+            <argument type="service" id="sylius.context.locale" />
+            <argument type="service" id="twig" />
             <tag name="controller.service_arguments" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.controller.shop.taxon" class="AKAWAKA\SyliusOpenSearchPlugin\Controller\Shop\TaxonController">
+            <argument type="service" id="akawaka_sylius_open_search.search.listing_provider" />
+            <argument type="service" id="sylius.repository.taxon" />
+            <argument type="service" id="sylius.context.channel" />
+            <argument type="service" id="sylius.context.locale" />
+            <argument type="service" id="twig" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.listener.taxon_page_controller" class="AKAWAKA\SyliusOpenSearchPlugin\EventListener\TaxonPageControllerListener">
+            <argument type="service" id="akawaka_sylius_open_search.controller.shop.taxon" />
+            <tag name="kernel.event_listener" event="kernel.controller" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.controller.admin.facet" class="AKAWAKA\SyliusOpenSearchPlugin\Controller\Admin\FacetController" public="true">
+            <argument type="service" id="akawaka_sylius_open_search.repository.facet_block" />
+            <argument type="service" id="sylius.repository.taxon" />
+            <argument type="service" id="doctrine.orm.entity_manager" />
+            <argument type="service" id="form.factory" />
+            <argument type="service" id="twig" />
+            <argument type="service" id="router" />
+            <argument type="service" id="translator" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.form.type.facet_block" class="AKAWAKA\SyliusOpenSearchPlugin\Form\Type\FacetBlockType">
+            <argument type="service" id="sylius.repository.product_option" />
+            <argument type="service" id="sylius.repository.product_attribute" />
+            <tag name="form.type" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.form.type.facet_blocks" class="AKAWAKA\SyliusOpenSearchPlugin\Form\Type\FacetBlocksType">
+            <tag name="form.type" />
         </service>
 
         <service id="akawaka_sylius_open_search.search.suggest_query_builder" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SuggestQueryBuilder">

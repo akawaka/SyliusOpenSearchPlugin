@@ -2,6 +2,7 @@ akawaka_sylius_open_search:
     menu:
         search: Recherche
         synonyms: Synonymes
+        facets: Facettes
         index: État de l’index
     ui:
         search_synonym: Synonyme
@@ -24,6 +25,15 @@ akawaka_sylius_open_search:
             all_channels: Tous les canaux
             locale: Langue
             all_locales: Toutes les langues
+            enabled: Activé
+        facet:
+            type: Type de filtre
+            title: Titre
+            title_help: Laisser vide pour utiliser le nom de l’option, de l’attribut ou du filtre.
+            mode: Catégories à lister
+            option: Option produit
+            attribute: Attribut produit
+            limit: Valeurs
             enabled: Activé
     admin:
         index:
@@ -51,3 +61,29 @@ akawaka_sylius_open_search:
             synonyms_synced: Les synonymes ont été appliqués aux index.
             synonyms_failed: 'Les synonymes n’ont pas pu être appliqués : %error%'
             invalid_token: Le jeton de sécurité est invalide, veuillez réessayer.
+        facets:
+            title: Filtres de recherche
+            subheader: Blocs de la colonne de filtres des pages catégorie et recherche
+            scope: Configuration pour
+            default_scope: Toutes les catégories (configuration par défaut)
+            scope_help: Une catégorie qui a ses propres blocs remplace ceux par défaut, pour elle-même et ses sous-catégories.
+            inherited_from: 'Cette catégorie n’a pas de bloc propre : elle utilise ceux de « %taxon% ».'
+            inherited_default: 'Cette catégorie n’a pas de bloc propre : elle utilise la configuration par défaut. Ajoutez des blocs pour la remplacer.'
+            add: Ajouter un bloc
+            save: Enregistrer
+            saved: Les filtres ont été enregistrés.
+            drag: Glisser pour réordonner
+            up: Monter
+            down: Descendre
+            remove: Supprimer
+    facet:
+        type:
+            taxon: Liste de catégories
+            price: Tranche de prix
+            stock: En stock
+            option: Option produit
+            attribute: Attribut produit
+        mode:
+            auto: Sous-catégories, sinon catégories voisines
+            children: Sous-catégories
+            parent: Catégorie parente et voisines

@@ -92,6 +92,8 @@ akawaka_sylius_open_search:
         fuzzy_max_expansions: 50
         per_page: 12
         per_page_options: [12, 24, 48]   # choices of the "Show" menu
+    facets:
+        taxon_page: true               # serve the category pages with OpenSearch
     autocomplete:
         min_length: 2
         product_suggestions: 5
@@ -169,6 +171,26 @@ The page reuses the markup and classes of the Sylius product listing (breadcrumb
 Browser test: `BASE_URL=http://127.0.0.1:8080 node tests/E2E/search_page.mjs`.
 
 **Note**: results are sorted by the price of their cheapest variant, whereas a product card shows the price of its first variant.
+
+## Facets (filters of the category and search pages)
+
+The left column of the **category pages** (`/taxons/...`) and of the **search page** shows blocks of filters with counters, configured in the administration under **Search > Facets**:
+
+| Block | Filters on |
+|---|---|
+| Category list | sub-categories of the current category, its siblings, or whichever exists (on the search page: the categories of the results, as a filter) |
+| Price range | min / max price, the placeholders show the bounds of the results |
+| In stock | products with a variant in stock |
+| Product option | one option (e.g. size), values and counts come from the index |
+| Product attribute | one attribute (select attributes show their translated choices) |
+
+Blocks can be added, removed, disabled and reordered (drag and drop, or the arrows). The configuration is either the **default** one, or one **per category**: a category with its own blocks replaces the default ones for itself and its sub-categories (the closest ancestor with blocks wins). Without any configuration, the pages show categories, price and stock.
+
+Selecting several values of one block widens the results (OR), several blocks narrow them (AND), and a block keeps listing the values that are still reachable from its own selection. Selections are in the query string: `option[CODE][]`, `attribute[CODE][]`, `taxon[]`, `price_min`, `price_max`, `in_stock`.
+
+The category pages are served by OpenSearch (listener on the `sylius_shop_product_index` route), sorted by their position in the category by default; if OpenSearch is unavailable, the native Sylius listing takes over. Set `akawaka_sylius_open_search.facets.taxon_page: false` to keep the native listing (the facets then only apply to the search page).
+
+> The position of the products in their categories is a new indexed field (`taxon_positions`): run `bin/console akawaka:opensearch:reindex` after upgrading. Facet changes themselves never need a reindexation. Run the Doctrine migrations too (new `akawaka_search_facet_block` table).
 
 ## Autocomplete
 

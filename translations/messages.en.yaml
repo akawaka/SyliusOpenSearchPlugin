@@ -2,6 +2,7 @@ akawaka_sylius_open_search:
     menu:
         search: Search
         synonyms: Synonyms
+        facets: Facets
         index: Index status
     ui:
         search_synonym: Synonym
@@ -24,6 +25,15 @@ akawaka_sylius_open_search:
             all_channels: All channels
             locale: Locale
             all_locales: All locales
+            enabled: Enabled
+        facet:
+            type: Type of filter
+            title: Title
+            title_help: Leave empty to use the name of the option, attribute or filter.
+            mode: Categories to list
+            option: Product option
+            attribute: Product attribute
+            limit: Values
             enabled: Enabled
     admin:
         index:
@@ -51,3 +61,29 @@ akawaka_sylius_open_search:
             synonyms_synced: The synonyms have been applied to the indices.
             synonyms_failed: 'The synonyms could not be applied: %error%'
             invalid_token: The security token is invalid, please try again.
+        facets:
+            title: Search filters
+            subheader: Blocks of the filter column of the category and search pages
+            scope: Configuration for
+            default_scope: All categories (default configuration)
+            scope_help: A category with its own blocks replaces the default ones, for itself and its sub-categories.
+            inherited_from: 'This category has no block of its own: it uses the ones of "%taxon%".'
+            inherited_default: 'This category has no block of its own: it uses the default configuration. Add blocks to override it.'
+            add: Add a block
+            save: Save
+            saved: The filters have been saved.
+            drag: Drag to reorder
+            up: Move up
+            down: Move down
+            remove: Remove
+    facet:
+        type:
+            taxon: Category list
+            price: Price range
+            stock: In stock
+            option: Product option
+            attribute: Product attribute
+        mode:
+            auto: Sub-categories, else sibling categories
+            children: Sub-categories
+            parent: Parent and sibling categories

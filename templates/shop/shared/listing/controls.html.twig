@@ -1,0 +1,36 @@
+{# "Show" and "Sort" menus, with the markup of the Sylius product listing. Expects `criteria`, `limits`, `sorts`, `route`, `route_params`. #}
+{% set t = 'akawaka_sylius_open_search' %}
+{% set query = app.request.query.all %}
+{% set sort_labels = {
+    relevance: ['akawaka_sylius_open_search.sort.relevance', t],
+    position: ['akawaka_sylius_open_search.sort.position', t],
+    newest: ['sylius.ui.newest_first', 'messages'],
+    name_asc: ['sylius.ui.from_a_to_z', 'messages'],
+    name_desc: ['sylius.ui.from_z_to_a', 'messages'],
+    price_asc: ['sylius.ui.cheapest_first', 'messages'],
+    price_desc: ['sylius.ui.most_expensive_first', 'messages'],
+} %}
+
+<div class="col-auto d-flex gap-2">
+    <div class="dropdown">
+        <button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+            <span class="text-black-50">{{ 'sylius.ui.show'|trans }}: </span>{{ criteria.perPage }}
+        </button>
+        <div class="dropdown-menu dropdown-menu-end">
+            {% for limit in limits|filter(limit => limit != criteria.perPage) %}
+                <a class="dropdown-item" href="{{ path(route, route_params|merge(query)|merge({limit: limit, page: null})) }}">{{ limit }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="dropdown">
+        <button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+            <span class="text-black-50">{{ 'sylius.ui.sort'|trans }}: </span>{{ sort_labels[criteria.sort][0]|trans({}, sort_labels[criteria.sort][1])|lower }}
+        </button>
+        <div class="dropdown-menu dropdown-menu-end">
+            {% for sort in sorts %}
+                <a class="dropdown-item" href="{{ path(route, route_params|merge(query)|merge({sort: sort, page: null})) }}">{{ sort_labels[sort][0]|trans({}, sort_labels[sort][1]) }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</div>

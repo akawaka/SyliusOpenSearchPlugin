@@ -150,6 +150,13 @@ final class IndexDefinitionProvider
                 'main_taxon' => ['type' => 'keyword'],
                 'taxons' => ['type' => 'keyword'],
                 'taxon_names' => $text,
+                'taxon_positions' => [
+                    'type' => 'nested',
+                    'properties' => [
+                        'taxon' => ['type' => 'keyword'],
+                        'position' => ['type' => 'integer'],
+                    ],
+                ],
                 'attributes' => [
                     'type' => 'nested',
                     'properties' => [

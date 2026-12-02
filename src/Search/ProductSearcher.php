@@ -6,6 +6,7 @@ namespace AKAWAKA\SyliusOpenSearchPlugin\Search;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Exception\SearchUnavailableException;
 use AKAWAKA\SyliusOpenSearchPlugin\Index\IndexNameProvider;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetResultParser;
 use OpenSearch\Client;
 use OpenSearch\Common\Exceptions\OpenSearchException;
 
@@ -16,6 +17,7 @@ class ProductSearcher
         private readonly IndexNameProvider $indexNameProvider,
         private readonly SearchQueryBuilder $queryBuilder,
         private readonly ClosedIndexRetry $retry = new ClosedIndexRetry(),
+        private readonly FacetResultParser $facetParser = new FacetResultParser(),
     ) {
     }
 
@@ -23,7 +25,7 @@ class ProductSearcher
     public function search(SearchCriteria $criteria): SearchResult
     {
         try {
-            /** @var array{hits: array{total: array{value: int}, hits: array<int, array{_id: string}>}, aggregations?: array{taxons?: array{buckets: array<int, array{key: string, doc_count: int}>}}} $response */
+            /** @var array{hits: array{total: array{value: int}, hits: array<int, array{_id: string}>}, aggregations?: array<string, mixed>} $response */
             $response = $this->retry->call(fn (): array => $this->client->search([
                 'index' => $this->indexNameProvider->getAlias($criteria->channelCode, $criteria->localeCode),
                 'body' => $this->queryBuilder->build($criteria),
@@ -32,17 +34,12 @@ class ProductSearcher
             throw SearchUnavailableException::fromPrevious($exception);
         }
 
-        $facets = [];
-        foreach ($response['aggregations']['taxons']['buckets'] ?? [] as $bucket) {
-            $facets[(string) $bucket['key']] = $bucket['doc_count'];
-        }
-
         return new SearchResult(
             array_map(static fn (array $hit): int => (int) $hit['_id'], $response['hits']['hits']),
             $response['hits']['total']['value'],
             $criteria->page,
             $criteria->perPage,
-            $facets,
+            $this->facetParser->parse($criteria->facets, $response['aggregations'] ?? []),
         );
     }
 }

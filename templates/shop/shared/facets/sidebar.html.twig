@@ -1,0 +1,36 @@
+{# The facet blocks of a listing page. Expects `facets` (see FacetSidebarBuilder), `route` and `route_params`. #}
+{% set t = 'akawaka_sylius_open_search' %}
+
+<div {{ sylius_test_html_attribute('facets') }}>
+    {% for facet in facets %}
+        <div class="mb-4" {{ sylius_test_html_attribute('facet-' ~ facet.type) }}>
+            <div class="fw-bold mb-2">{{ facet.title }}</div>
+
+            {% if facet.type == 'price' %}
+                <form method="get" action="{{ path(route, route_params) }}">
+                    {% for field in facet.hidden %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="number" min="0" step="any" name="price_min" value="{{ facet.selected_min }}" class="form-control" placeholder="{{ facet.min|round(2) }}" aria-label="{{ 'akawaka_sylius_open_search.ui.price_min'|trans({}, t) }}">
+                        <input type="number" min="0" step="any" name="price_max" value="{{ facet.selected_max }}" class="form-control" placeholder="{{ facet.max|round(2) }}" aria-label="{{ 'akawaka_sylius_open_search.ui.price_max'|trans({}, t) }}">
+                    </div>
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">{{ 'akawaka_sylius_open_search.ui.apply'|trans({}, t) }}</button>
+                </form>
+            {% else %}
+                <div class="d-flex flex-column">
+                    {% for value in facet.values %}
+                        {% set slug = value.slug|default(null) %}
+                        <a href="{{ slug is not null ? path('sylius_shop_product_index', {slug: slug}|merge(value.query)) : path(route, route_params|merge(value.query)) }}"
+                           class="d-inline-block py-1 link-reset{{ value.selected ? ' fw-bold' }}"
+                           {% if value.selected %}aria-current="true"{% endif %}
+                           {{ sylius_test_html_attribute('facet-value') }}>
+                            {% if facet.type != 'taxon' %}
+                                <input type="checkbox" class="form-check-input me-1" tabindex="-1" aria-hidden="true" onclick="return false" {{ value.selected ? 'checked' }}>
+                            {% endif %}
+                            {{ value.label }} <span class="text-black-50">({{ value.count }})</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>

@@ -37,3 +37,9 @@ akawaka_sylius_open_search_admin_search_index_sync_synonyms:
     methods: [POST]
     defaults:
         _controller: akawaka_sylius_open_search.controller.admin.search_index::syncSynonyms
+
+akawaka_sylius_open_search_admin_facets:
+    path: /search-facets
+    methods: [GET, POST]
+    defaults:
+        _controller: akawaka_sylius_open_search.controller.admin.facet

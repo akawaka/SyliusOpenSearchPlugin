@@ -27,6 +27,12 @@ final class SearchMenuProvider implements MenuProviderInterface
         ;
 
         $search
+            ->addChild('facets', ['route' => 'akawaka_sylius_open_search_admin_facets'])
+            ->setLabel('akawaka_sylius_open_search.menu.facets')
+            ->setLabelAttribute('icon', 'tabler:filter')
+        ;
+
+        $search
             ->addChild('index', ['route' => 'akawaka_sylius_open_search_admin_search_index'])
             ->setLabel('akawaka_sylius_open_search.menu.index')
             ->setLabelAttribute('icon', 'tabler:database-search')

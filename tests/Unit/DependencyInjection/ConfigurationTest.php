@@ -20,6 +20,7 @@ final class ConfigurationTest extends TestCase
         self::assertNull($config['indexing']['incremental']['transport']);
         self::assertTrue($config['synonyms']['sync_on_change']);
         self::assertSame([12, 24, 48], $config['search']['per_page_options']);
+        self::assertTrue($config['facets']['taxon_page']);
     }
 
     public function test_listeners_are_registered_by_default(): void

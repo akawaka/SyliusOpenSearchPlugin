@@ -84,3 +84,8 @@ sylius_twig_hooks:
             content:
                 template: '@AKAWAKASyliusOpenSearchPlugin/admin/search_index/content.html.twig'
                 priority: 0
+
+        'akawaka_sylius_open_search.admin.facets.index':
+            content:
+                template: '@AKAWAKASyliusOpenSearchPlugin/admin/facet/content.html.twig'
+                priority: 0

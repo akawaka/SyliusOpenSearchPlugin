@@ -1,5 +1,6 @@
 akawaka_sylius_open_search:
     ui:
+        availability: Availability
         search: Search
         placeholder: What are you looking for?
         sort_by: Sort by
@@ -20,6 +21,7 @@ akawaka_sylius_open_search:
         see_all: 'See all results for "%query%"'
         suggestions_available: '{1} 1 suggestion available|]1,Inf[ %count% suggestions available'
     sort:
+        position: Default
         relevance: Relevance
         newest: Newest first
         name_asc: Name (A to Z)

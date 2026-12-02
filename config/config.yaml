@@ -16,3 +16,9 @@ sylius_resource:
                 interface: AKAWAKA\SyliusOpenSearchPlugin\Entity\SearchSynonymInterface
                 repository: AKAWAKA\SyliusOpenSearchPlugin\Repository\SearchSynonymRepository
                 form: AKAWAKA\SyliusOpenSearchPlugin\Form\Type\SearchSynonymType
+        akawaka_sylius_open_search.facet_block:
+            driver: doctrine/orm
+            classes:
+                model: AKAWAKA\SyliusOpenSearchPlugin\Entity\FacetBlock
+                interface: AKAWAKA\SyliusOpenSearchPlugin\Entity\FacetBlockInterface
+                repository: AKAWAKA\SyliusOpenSearchPlugin\Repository\FacetBlockRepository

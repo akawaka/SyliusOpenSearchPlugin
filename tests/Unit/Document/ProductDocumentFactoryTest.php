@@ -65,6 +65,13 @@ final class ProductDocumentFactoryTest extends TestCase
         self::assertSame(['Kitchen', 'Mugs'], $document['taxon_names']);
     }
 
+    public function test_it_indexes_the_position_of_the_product_in_its_own_taxons(): void
+    {
+        $document = (new ProductDocumentFactory())->create($this->createProduct(), $this->channel, 'en_US');
+
+        self::assertSame([['taxon' => 'MUGS', 'position' => 3]], $document['taxon_positions']);
+    }
+
     public function test_it_indexes_options_and_stock(): void
     {
         $document = (new ProductDocumentFactory())->create($this->createProduct(), $this->channel, 'en_US');
@@ -129,6 +136,7 @@ final class ProductDocumentFactoryTest extends TestCase
 
         $productTaxon = new ProductTaxon();
         $productTaxon->setTaxon($mugs);
+        $productTaxon->setPosition(3);
         $product->addProductTaxon($productTaxon);
         $product->setMainTaxon($mugs);
 
