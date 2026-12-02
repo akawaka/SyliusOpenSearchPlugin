@@ -71,6 +71,29 @@
             <tag name="controller.service_arguments" />
         </service>
 
+        <service id="akawaka_sylius_open_search.search.suggest_query_builder" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SuggestQueryBuilder">
+            <argument>%akawaka_sylius_open_search.autocomplete.product_suggestions%</argument>
+            <argument>%akawaka_sylius_open_search.autocomplete.term_suggestions%</argument>
+            <argument>%akawaka_sylius_open_search.search.fuzziness%</argument>
+            <argument>%akawaka_sylius_open_search.search.fuzzy_prefix_length%</argument>
+        </service>
+
+        <service id="akawaka_sylius_open_search.search.product_suggester" class="AKAWAKA\SyliusOpenSearchPlugin\Search\ProductSuggester">
+            <argument type="service" id="akawaka_sylius_open_search.client" />
+            <argument type="service" id="akawaka_sylius_open_search.index.name_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.search.suggest_query_builder" />
+        </service>
+
+        <service id="AKAWAKA\SyliusOpenSearchPlugin\Controller\Shop\SuggestController" public="true">
+            <argument type="service" id="akawaka_sylius_open_search.search.product_suggester" />
+            <argument type="service" id="akawaka_sylius_open_search.search.searched_products_provider" />
+            <argument type="service" id="sylius.context.channel" />
+            <argument type="service" id="sylius.context.locale" />
+            <argument type="service" id="twig" />
+            <argument>%akawaka_sylius_open_search.autocomplete.min_length%</argument>
+            <tag name="controller.service_arguments" />
+        </service>
+
         <service id="akawaka_sylius_open_search.command.reindex" class="AKAWAKA\SyliusOpenSearchPlugin\Command\ReindexCommand">
             <argument type="service" id="akawaka_sylius_open_search.indexer.product_reindexer" />
             <tag name="console.command" />

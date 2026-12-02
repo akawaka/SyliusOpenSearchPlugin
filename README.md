@@ -185,3 +185,48 @@ page answers `503` with a friendly message.
 
 Tuning (fields and boosts, fuzziness, page size) is done under `akawaka_sylius_open_search.search`.
 Override `@AKAWAKASyliusOpenSearchPlugin/shop/search/index.html.twig` to change the markup.
+
+## Autocomplete
+
+A search box with autocomplete is added to the shop header (Twig hook
+`sylius_shop.base.header.content`, priority 250). While typing it suggests completed search
+terms and the best matching products (image and price rendered by Sylius), tolerates typos
+and ignores accents. It is an ARIA combobox: arrow keys, `Enter`, `Escape`, screen reader
+announcements, and the form still works without JavaScript.
+
+`GET /{_locale}/search/suggest?q=…` returns the list items as an HTML fragment
+(`204` when there is nothing to suggest, `503` when OpenSearch is down). Override
+`@AKAWAKASyliusOpenSearchPlugin/shop/search/suggest.html.twig` to change the markup.
+
+Options, under `akawaka_sylius_open_search.autocomplete`: `min_length`, `product_suggestions`,
+`term_suggestions`.
+
+### Frontend assets
+
+The plugin ships a Stimulus controller and a stylesheet in `assets/shop/entrypoint.js`.
+It starts its own Stimulus application, so it does not depend on how the shop registers its
+controllers. Include the entrypoint in your shop bundle (the Sylius test application already
+does), which needs `@hotwired/stimulus`:
+
+```js
+import '../../vendor/akawaka/sylius-open-search-plugin/assets/shop/entrypoint';
+```
+
+To hide the header box, disable the hook:
+
+```yaml
+sylius_twig_hooks:
+    hooks:
+        'sylius_shop.base.header.content':
+            akawaka_search:
+                enabled: false
+```
+
+### Browser test
+
+```bash
+BASE_URL=http://127.0.0.1:8080 node tests/E2E/autocomplete.mjs
+```
+
+Drives a headless Chromium through the DevTools protocol (typing, debounce, keyboard, mouse,
+ARIA attributes, navigation, mobile layout, JavaScript errors) and saves screenshots.

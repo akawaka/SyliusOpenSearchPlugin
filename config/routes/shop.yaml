@@ -10,3 +10,8 @@ akawaka_sylius_open_search_shop_search:
     path: /search
     methods: [GET]
     controller: AKAWAKA\SyliusOpenSearchPlugin\Controller\Shop\SearchController
+
+akawaka_sylius_open_search_shop_suggest:
+    path: /search/suggest
+    methods: [GET]
+    controller: AKAWAKA\SyliusOpenSearchPlugin\Controller\Shop\SuggestController

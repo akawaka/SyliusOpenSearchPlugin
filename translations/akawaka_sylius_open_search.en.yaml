@@ -14,6 +14,11 @@ akawaka_sylius_open_search:
         results_for: '{0} No result for "%query%"|{1} 1 result for "%query%"|]1,Inf[ %count% results for "%query%"'
         no_results: No product matches your search. Check the spelling or try fewer filters.
         unavailable: The search is temporarily unavailable. Please try again in a few moments.
+        suggestions: Search suggestions
+        suggested_terms: Suggestions
+        suggested_products: Products
+        see_all: 'See all results for "%query%"'
+        suggestions_available: '{1} 1 suggestion available|]1,Inf[ %count% suggestions available'
     sort:
         relevance: Relevance
         newest: Newest first

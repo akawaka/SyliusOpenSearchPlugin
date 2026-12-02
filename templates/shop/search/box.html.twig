@@ -1,0 +1,42 @@
+{% set t = 'akawaka_sylius_open_search' %}
+{% set min_length = hookable_metadata.configuration.min_length|default(2) %}
+
+<div class="col-12 col-lg order-last order-lg-0 mt-3 mt-lg-0">
+    <form
+        action="{{ path('akawaka_sylius_open_search_shop_search') }}"
+        method="get"
+        role="search"
+        class="akawaka-search position-relative mx-lg-4"
+        data-controller="akawaka-search-autocomplete"
+        data-akawaka-search-autocomplete-url-value="{{ path('akawaka_sylius_open_search_shop_suggest') }}"
+        data-akawaka-search-autocomplete-min-length-value="{{ min_length }}"
+        {{ sylius_test_html_attribute('search-box') }}
+    >
+        <label for="akawaka-search-input" class="visually-hidden">{{ 'akawaka_sylius_open_search.ui.search'|trans({}, t) }}</label>
+        <input
+            type="search"
+            name="q"
+            id="akawaka-search-input"
+            class="form-control"
+            value="{{ app.request.attributes.get('_route') == 'akawaka_sylius_open_search_shop_search' ? app.request.query.get('q') : '' }}"
+            placeholder="{{ 'akawaka_sylius_open_search.ui.placeholder'|trans({}, t) }}"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="akawaka-search-listbox"
+            data-akawaka-search-autocomplete-target="input"
+            data-action="input->akawaka-search-autocomplete#onInput keydown->akawaka-search-autocomplete#onKeydown focus->akawaka-search-autocomplete#onFocus"
+        >
+        <ul
+            id="akawaka-search-listbox"
+            role="listbox"
+            class="akawaka-search__listbox"
+            aria-label="{{ 'akawaka_sylius_open_search.ui.suggestions'|trans({}, t) }}"
+            hidden
+            data-akawaka-search-autocomplete-target="listbox"
+            data-action="mousedown->akawaka-search-autocomplete#onListboxMouseDown click->akawaka-search-autocomplete#onListboxClick mouseover->akawaka-search-autocomplete#onListboxHover"
+        ></ul>
+        <div class="visually-hidden" role="status" aria-live="polite" data-akawaka-search-autocomplete-target="status"></div>
+    </form>
+</div>

@@ -1,0 +1,46 @@
+{% set t = 'akawaka_sylius_open_search' %}
+{% set count = terms|length + products|length + 1 %}
+<li hidden aria-hidden="true" data-status="{{ 'akawaka_sylius_open_search.ui.suggestions_available'|trans({'%count%': count}, t) }}"></li>
+
+{% if terms|length > 0 %}
+    <li role="presentation" aria-hidden="true" class="akawaka-search__heading">{{ 'akawaka_sylius_open_search.ui.suggested_terms'|trans({}, t) }}</li>
+    {% for term in terms %}
+        {% set url = path('akawaka_sylius_open_search_shop_search', {q: term}) %}
+        <li role="option" class="akawaka-search__option" data-url="{{ url }}">
+            <a href="{{ url }}" tabindex="-1" class="akawaka-search__link">
+                <span class="flex-grow-1 text-break">{{ term }}</span>
+            </a>
+        </li>
+    {% endfor %}
+{% endif %}
+
+{% if products|length > 0 %}
+    <li role="presentation" aria-hidden="true" class="akawaka-search__heading">{{ 'akawaka_sylius_open_search.ui.suggested_products'|trans({}, t) }}</li>
+    {% for product in products %}
+        {% set url = path('sylius_shop_product_show', {slug: product.slug, _locale: product.translation.locale}) %}
+        {% set variant = product|sylius_resolve_variant %}
+        {% if product.imagesByType('thumbnail') is not empty %}
+            {% set image = product.imagesByType('thumbnail').first.path|imagine_filter('sylius_shop_product_small_thumbnail') %}
+        {% elseif product.images.first %}
+            {% set image = product.images.first.path|imagine_filter('sylius_shop_product_small_thumbnail') %}
+        {% else %}
+            {% set image = asset('bundles/syliusui/images/200x200.png') %}
+        {% endif %}
+        <li role="option" class="akawaka-search__option" data-url="{{ url }}" {{ sylius_test_html_attribute('search-suggestion', product.code) }}>
+            <a href="{{ url }}" tabindex="-1" class="akawaka-search__link">
+                <span class="akawaka-search__thumb"><img src="{{ image }}" alt="" loading="lazy"></span>
+                <span class="flex-grow-1 text-break">{{ product.name }}</span>
+                {% if variant %}
+                    <span class="akawaka-search__price">{{ component('sylius_shop:product:price', { variant: variant, template: '@SyliusShop/product/common/price.html.twig' }) }}</span>
+                {% endif %}
+            </a>
+        </li>
+    {% endfor %}
+{% endif %}
+
+{% set all_url = path('akawaka_sylius_open_search_shop_search', {q: query}) %}
+<li role="option" class="akawaka-search__option akawaka-search__option--all" data-url="{{ all_url }}">
+    <a href="{{ all_url }}" tabindex="-1" class="akawaka-search__link">
+        <span class="flex-grow-1 text-break">{{ 'akawaka_sylius_open_search.ui.see_all'|trans({'%query%': query}, t) }}</span>
+    </a>
+</li>

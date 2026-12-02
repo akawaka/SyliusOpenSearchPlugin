@@ -1,0 +1,9 @@
+sylius_twig_hooks:
+    hooks:
+        # Search box with autocomplete, between the logo and the account links.
+        # Set `min_length` in `configuration` to change when the browser starts suggesting
+        # (the server-side minimum is `akawaka_sylius_open_search.autocomplete.min_length`).
+        'sylius_shop.base.header.content':
+            akawaka_search:
+                template: '@AKAWAKASyliusOpenSearchPlugin/shop/search/box.html.twig'
+                priority: 250

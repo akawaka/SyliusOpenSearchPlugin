@@ -14,6 +14,11 @@ akawaka_sylius_open_search:
         results_for: '{0} Aucun résultat pour « %query% »|{1} 1 résultat pour « %query% »|]1,Inf[ %count% résultats pour « %query% »'
         no_results: Aucun produit ne correspond à votre recherche. Vérifiez l’orthographe ou retirez des filtres.
         unavailable: La recherche est temporairement indisponible. Merci de réessayer dans quelques instants.
+        suggestions: Suggestions de recherche
+        suggested_terms: Suggestions
+        suggested_products: Produits
+        see_all: 'Voir tous les résultats pour « %query% »'
+        suggestions_available: '{1} 1 suggestion disponible|]1,Inf[ %count% suggestions disponibles'
     sort:
         relevance: Pertinence
         newest: Plus récents
