@@ -266,3 +266,35 @@ akawaka_sylius_open_search_admin:
 ```
 
 Then run `bin/console doctrine:migrations:migrate`.
+
+## Incremental indexing
+
+Once an index exists (`akawaka:opensearch:reindex`), it follows the catalog on its own: a Doctrine listener notices the changes of products, translations, variants, prices, stock, attributes, images, product taxons and taxons, then asks for the matching documents to be updated. One message is sent per flush, whatever the number of entities that changed.
+
+| Change | Effect on the index |
+|---|---|
+| product created / modified | document indexed or updated |
+| product disabled, removed from a channel, or deleted | document removed |
+| price, stock, option, attribute, image | document updated |
+| taxon renamed or deleted | documents of its products (and of its sub-taxons) updated |
+
+```yaml
+# config/packages/akawaka_sylius_open_search.yaml
+akawaka_sylius_open_search:
+    indexing:
+        incremental:
+            enabled: true      # false: no listener, only akawaka:opensearch:reindex updates the indices
+            transport: ~       # e.g. "main": updates are handled by a Messenger worker
+    synonyms:
+        sync_on_change: true   # false: no listener, use akawaka:opensearch:synonyms:sync
+```
+
+* **Without `transport`** the update is made right after the flush, in the same request. If OpenSearch is unreachable, the error is logged and the catalog change is still saved.
+* **With `transport`** the messages (`SyncProducts`, `SyncTaxonProducts`) are routed to that Messenger transport; start a worker with `bin/console messenger:consume main`. Failed messages follow the retry and failure strategy of the transport.
+* The messages travel on a dedicated bus, `akawaka_sylius_open_search.bus`.
+* Messages already queued are still handled when the listener is disabled.
+
+**Known limits**
+* Nothing is updated when an index does not exist yet, or while it is being rebuilt by a full reindex: run `akawaka:opensearch:reindex` again after a long outage or a bulk import made with raw SQL.
+* Catalog promotions applied by Sylius' own workers update prices through Doctrine, so they are followed too, but each batch generates its own messages: prefer an asynchronous `transport` on busy shops.
+* With a transport that is not on the database connection (AMQP, Redis...), a very fast worker may read a product before the transaction that changed it is committed.

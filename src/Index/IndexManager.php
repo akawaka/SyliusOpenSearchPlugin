@@ -35,7 +35,7 @@ class IndexManager
     }
 
     /**
-     * @param iterable<string, array<string, mixed>> $documents documents indexed by their id
+     * @param iterable<int|string, array<string, mixed>> $documents documents indexed by their id
      *
      * @return int number of indexed documents
      */
@@ -70,6 +70,38 @@ class IndexManager
         }
 
         return $count;
+    }
+
+    /**
+     * Removes documents. A document that is already gone is not an error.
+     *
+     * @param array<int, string> $ids
+     */
+    public function bulkDelete(string $index, array $ids): void
+    {
+        if ([] === $ids) {
+            return;
+        }
+
+        $body = [];
+        foreach ($ids as $id) {
+            $body[] = ['delete' => ['_index' => $index, '_id' => $id]];
+        }
+
+        /** @var array{items?: array<int, array<string, array{status?: int, error?: mixed, _id?: string}>>} $response */
+        $response = $this->client->bulk(['body' => $body]);
+
+        $errors = [];
+        foreach ($response['items'] ?? [] as $item) {
+            $result = reset($item);
+            if (false !== $result && isset($result['error']) && 404 !== ($result['status'] ?? null)) {
+                $errors[] = sprintf('[%s] %s', $result['_id'] ?? '?', json_encode($result['error'], \JSON_UNESCAPED_UNICODE));
+            }
+        }
+
+        if ([] !== $errors) {
+            throw IndexingFailedException::fromBulkErrors($index, $errors);
+        }
     }
 
     public function refresh(string $index): void

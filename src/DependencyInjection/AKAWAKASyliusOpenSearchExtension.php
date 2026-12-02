@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AKAWAKA\SyliusOpenSearchPlugin\DependencyInjection;
 
+use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncProducts;
+use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncTaxonProducts;
 use Sylius\Bundle\CoreBundle\DependencyInjection\PrependDoctrineMigrationsTrait;
 use Sylius\Bundle\ResourceBundle\DependencyInjection\Extension\AbstractResourceExtension;
 use Symfony\Component\Config\FileLocator;
@@ -15,12 +17,14 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
 {
     use PrependDoctrineMigrationsTrait;
 
+    public const BUS = 'akawaka_sylius_open_search.bus';
+
     public function load(array $configs, ContainerBuilder $container): void
     {
         $config = $this->processConfiguration(new Configuration(), $configs);
 
         $container->setParameter('akawaka_sylius_open_search.index_prefix', $config['index_prefix']);
-        foreach (['connection', 'indexing', 'search', 'autocomplete'] as $section) {
+        foreach (['connection', 'indexing', 'synonyms', 'search', 'autocomplete'] as $section) {
             $container->setParameter('akawaka_sylius_open_search.' . $section, $config[$section]);
             foreach ($config[$section] as $key => $value) {
                 $container->setParameter(sprintf('akawaka_sylius_open_search.%s.%s', $section, $key), $value);
@@ -30,11 +34,39 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
         $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/../../config'));
 
         $loader->load('services.xml');
+
+        if (!$config['indexing']['incremental']['enabled']) {
+            $container->removeDefinition('akawaka_sylius_open_search.listener.product_change');
+        }
+
+        if (!$config['synonyms']['sync_on_change']) {
+            $container->removeDefinition('akawaka_sylius_open_search.listener.synonym_change');
+        }
     }
 
     public function prepend(ContainerBuilder $container): void
     {
         $this->prependDoctrineMigrations($container);
+
+        // A bus of our own: no validation or transaction middleware around the index updates.
+        $messenger = ['buses' => [self::BUS => ['default_middleware' => ['enabled' => true, 'allow_no_handlers' => false]]]];
+
+        $transport = $this->getConfiguredTransport($container);
+        if (null !== $transport) {
+            $messenger['routing'] = [
+                SyncProducts::class => ['senders' => [$transport]],
+                SyncTaxonProducts::class => ['senders' => [$transport]],
+            ];
+        }
+
+        $container->prependExtensionConfig('framework', ['messenger' => $messenger]);
+    }
+
+    private function getConfiguredTransport(ContainerBuilder $container): ?string
+    {
+        $config = $this->processConfiguration(new Configuration(), $container->getExtensionConfig('akawaka_sylius_open_search'));
+
+        return $config['indexing']['incremental']['transport'];
     }
 
     protected function getMigrationsNamespace(): string

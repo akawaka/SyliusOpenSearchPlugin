@@ -45,6 +45,38 @@
             <argument>%akawaka_sylius_open_search.indexing.batch_size%</argument>
         </service>
 
+        <service id="akawaka_sylius_open_search.indexer.product_synchronizer" class="AKAWAKA\SyliusOpenSearchPlugin\Indexer\ProductSynchronizer">
+            <argument type="service" id="doctrine.orm.entity_manager" />
+            <argument type="service" id="sylius.repository.channel" />
+            <argument type="service" id="akawaka_sylius_open_search.index.manager" />
+            <argument type="service" id="akawaka_sylius_open_search.index.name_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.index.target_provider" />
+            <argument type="service" id="akawaka_sylius_open_search.document.product_factory" />
+            <argument>%sylius.model.product.class%</argument>
+            <argument>%sylius.model.product_taxon.class%</argument>
+            <argument>%sylius.model.taxon.class%</argument>
+            <argument>%akawaka_sylius_open_search.indexing.batch_size%</argument>
+        </service>
+
+        <service id="akawaka_sylius_open_search.message_handler.sync_products" class="AKAWAKA\SyliusOpenSearchPlugin\MessageHandler\SyncProductsHandler">
+            <argument type="service" id="akawaka_sylius_open_search.indexer.product_synchronizer" />
+            <tag name="messenger.message_handler" handles="AKAWAKA\SyliusOpenSearchPlugin\Message\SyncProducts" bus="akawaka_sylius_open_search.bus" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.message_handler.sync_taxon_products" class="AKAWAKA\SyliusOpenSearchPlugin\MessageHandler\SyncTaxonProductsHandler">
+            <argument type="service" id="akawaka_sylius_open_search.indexer.product_synchronizer" />
+            <tag name="messenger.message_handler" handles="AKAWAKA\SyliusOpenSearchPlugin\Message\SyncTaxonProducts" bus="akawaka_sylius_open_search.bus" />
+        </service>
+
+        <service id="akawaka_sylius_open_search.listener.product_change" class="AKAWAKA\SyliusOpenSearchPlugin\EventListener\ProductChangeListener">
+            <argument type="service" id="akawaka_sylius_open_search.bus" />
+            <argument type="service" id="logger" />
+            <argument>%sylius.model.product_taxon.class%</argument>
+            <tag name="doctrine.event_listener" event="onFlush" />
+            <tag name="doctrine.event_listener" event="postFlush" />
+            <tag name="doctrine.event_listener" event="onClear" />
+        </service>
+
         <service id="akawaka_sylius_open_search.search.query_builder" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder">
             <argument>%akawaka_sylius_open_search.search.fields%</argument>
             <argument>%akawaka_sylius_open_search.search.fuzziness%</argument>

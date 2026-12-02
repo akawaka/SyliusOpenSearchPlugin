@@ -147,6 +147,22 @@ final class SynonymTest extends TestCase
         self::assertSame(SynonymSyncResult::UPDATED, $synchronizer->sync(force: true)[0]->status);
     }
 
+    public function test_documents_can_be_updated_and_removed_one_by_one(): void
+    {
+        $alias = $this->publish('en_US', [], [1 => 'Red mug', 2 => 'Blue cup']);
+
+        $this->manager->bulkIndex($alias, ['3' => ['id' => 3, 'name' => 'Green mug', 'enabled' => true]]);
+        $this->manager->bulkIndex($alias, ['1' => ['id' => 1, 'name' => 'Yellow mug', 'enabled' => true]]);
+        $this->manager->bulkDelete($alias, ['2', '999']); // an unknown id is not an error
+        $this->client->indices()->refresh(['index' => $alias]);
+
+        self::assertSame([1, 3], $this->search($alias, 'mug'));
+        self::assertSame([], $this->search($alias, 'red'), 'the old name is gone');
+        self::assertSame([], $this->search($alias, 'cup'));
+
+        $this->manager->bulkDelete($alias, []);
+    }
+
     public function test_the_synchronizer_reports_an_alias_without_index(): void
     {
         $synchronizer = $this->synchronizer(static fn (): array => ['a, b']);
