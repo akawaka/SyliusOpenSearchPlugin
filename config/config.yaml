@@ -1,0 +1,4 @@
+parameters:
+    env(OPENSEARCH_URL): 'http://localhost:9200'
+
+akawaka_sylius_open_search: ~

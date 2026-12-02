@@ -1,0 +1,5 @@
+akawaka_sylius_open_search_admin:
+    resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/admin.yaml"
+
+akawaka_sylius_open_search_shop:
+    resource: "@AKAWAKASyliusOpenSearchPlugin/config/routes/shop.yaml"
