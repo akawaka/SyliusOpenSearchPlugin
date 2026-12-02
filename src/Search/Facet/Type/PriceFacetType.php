@@ -13,13 +13,13 @@ final class PriceFacetType extends AbstractFacetType
 {
     public function buildFilters(SearchCriteria $criteria): array
     {
-        // A product matches a price range if at least one of its variants can fall into it.
+        // The price of the variant displayed on the product card, so that the results match what the visitor sees.
         $prices = [];
         if (null !== $criteria->priceMin) {
-            $prices[] = ['range' => ['price_max' => ['gte' => $criteria->priceMin]]];
+            $prices[] = ['range' => ['price' => ['gte' => $criteria->priceMin]]];
         }
         if (null !== $criteria->priceMax) {
-            $prices[] = ['range' => ['price_min' => ['lte' => $criteria->priceMax]]];
+            $prices[] = ['range' => ['price' => ['lte' => $criteria->priceMax]]];
         }
 
         return [] === $prices ? [] : [FacetDefinition::TYPE_PRICE => ['bool' => ['filter' => $prices]]];
@@ -28,8 +28,8 @@ final class PriceFacetType extends AbstractFacetType
     public function buildAggregation(FacetDefinition $facet): array
     {
         return [
-            'min' => ['min' => ['field' => 'price_min']],
-            'max' => ['max' => ['field' => 'price_max']],
+            'min' => ['min' => ['field' => 'price']],
+            'max' => ['max' => ['field' => 'price']],
         ];
     }
 

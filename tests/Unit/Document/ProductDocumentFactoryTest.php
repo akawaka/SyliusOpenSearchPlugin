@@ -46,6 +46,8 @@ final class ProductDocumentFactoryTest extends TestCase
         self::assertSame('Big.', $document['short_description']);
         self::assertTrue($document['enabled']);
         self::assertSame(['MUG-S', 'MUG-L'], $document['sku']);
+        // The product card shows the first variant: it is the price the filters and the sort use.
+        self::assertSame(1200, $document['price']);
         self::assertSame(1200, $document['price_min']);
         self::assertSame(1500, $document['price_max']);
         self::assertSame('mug.jpg', $document['image']);
@@ -93,6 +95,7 @@ final class ProductDocumentFactoryTest extends TestCase
 
         $document = (new ProductDocumentFactory())->create($product, $this->channel, 'en_US');
 
+        self::assertNull($document['price']);
         self::assertNull($document['price_min']);
         self::assertNull($document['price_max']);
         self::assertSame([], $document['sku']);

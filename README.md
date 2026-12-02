@@ -168,7 +168,7 @@ Integration tests run against a real OpenSearch (`OPENSEARCH_URL`, default
 | `q` | Search text. Typos are tolerated and partially typed words match. Every word must match. |
 | `sort` | `relevance` (default), `newest`, `name_asc`, `name_desc`, `price_asc`, `price_desc` |
 | `taxon[]` | Taxon codes (a product matches if it belongs to any of them) |
-| `price_min`, `price_max` | In the channel currency; a product matches if one of its variants is in range |
+| `price_min`, `price_max` | In the channel currency; applied to the price shown on the product card (the first enabled variant) |
 | `in_stock` | `1` to hide out-of-stock products |
 | `limit` | Page size, one of `search.per_page_options` (default `search.per_page`) |
 | `page` | Page number |
@@ -183,7 +183,7 @@ The page reuses the markup and classes of the Sylius product listing (breadcrumb
 
 Browser test: `BASE_URL=http://127.0.0.1:8080 node tests/E2E/search_page.mjs`.
 
-**Note**: results are sorted by the price of their cheapest variant, whereas a product card shows the price of its first variant.
+**Note**: the price filter, the price sort and the bounds of the price block use the price shown on the product card, i.e. the one of the first enabled variant (indexed in the `price` field). The cheapest and the most expensive variants stay indexed in `price_min` and `price_max`. Run `akawaka:opensearch:reindex` after upgrading.
 
 ## Facets (filters of the category and search pages)
 

@@ -54,21 +54,21 @@ final class ProductSearcherTest extends TestCase
         $alias = $names->getAlias('WEB', 'en_US');
         $index = $manager->createIndex($alias, 'en_US');
         $manager->bulkIndex($index, [
-            '1' => $this->document(1, 'Red coffee mug', 'MUG-RED', 1200, 1500, ['mugs', 'kitchen'], true, '2026-01-01T00:00:00+00:00', [
+            '1' => $this->document(1, 'Red coffee mug', 'MUG-RED', 1500, 1200, 1500, ['mugs', 'kitchen'], true, '2026-01-01T00:00:00+00:00', [
                 'options' => [['code' => 'color', 'value' => 'red', 'label' => 'Red'], ['code' => 'size', 'value' => 'm', 'label' => 'M']],
                 'attributes' => [['code' => 'material', 'name' => 'Material', 'value' => 'ceramic']],
                 'taxon_positions' => [['taxon' => 'mugs', 'position' => 2]],
             ]),
-            '2' => $this->document(2, 'Green tea pot', 'POT-GREEN', 3000, 3000, ['teapots', 'kitchen'], true, '2026-02-01T00:00:00+00:00', [
+            '2' => $this->document(2, 'Green tea pot', 'POT-GREEN', 3000, 3000, 3000, ['teapots', 'kitchen'], true, '2026-02-01T00:00:00+00:00', [
                 'options' => [['code' => 'color', 'value' => 'green', 'label' => 'Green']],
                 'attributes' => [['code' => 'material', 'name' => 'Material', 'value' => 'steel']],
             ]),
-            '3' => $this->document(3, 'Blue coffee cup', 'CUP-BLUE', 500, 500, ['mugs', 'kitchen'], false, '2026-03-01T00:00:00+00:00', [
+            '3' => $this->document(3, 'Blue coffee cup', 'CUP-BLUE', 500, 500, 500, ['mugs', 'kitchen'], false, '2026-03-01T00:00:00+00:00', [
                 'options' => [['code' => 'color', 'value' => 'blue', 'label' => 'Blue'], ['code' => 'size', 'value' => 'm', 'label' => 'M']],
                 'attributes' => [['code' => 'material', 'name' => 'Material', 'value' => 'ceramic']],
                 'taxon_positions' => [['taxon' => 'mugs', 'position' => 1]],
             ]),
-            '4' => $this->document(4, 'Coffee grinder', 'GRIND-1', null, null, ['appliances'], true, '2026-04-01T00:00:00+00:00'),
+            '4' => $this->document(4, 'Coffee grinder', 'GRIND-1', null, null, null, ['appliances'], true, '2026-04-01T00:00:00+00:00'),
         ]);
         $manager->refresh($index);
         $manager->switchAlias($alias, $index);
@@ -112,11 +112,19 @@ final class ProductSearcherTest extends TestCase
         self::assertSame([3, 4, 2, 1], $this->ids('', SearchCriteria::SORT_NAME_ASC));
     }
 
-    public function test_price_range_matches_products_having_a_variant_in_the_range(): void
+    public function test_price_range_applies_to_the_price_displayed_on_the_product(): void
     {
         $criteria = new SearchCriteria('WEB', 'en_US', priceMin: 1400, priceMax: 2500);
 
         self::assertSame([1], $this->searcher->search($criteria)->productIds);
+    }
+
+    public function test_a_cheaper_variant_that_is_not_displayed_does_not_match_the_price_range(): void
+    {
+        // The red mug has a variant at 12.00, but its card shows 15.00.
+        $criteria = new SearchCriteria('WEB', 'en_US', priceMax: 1300);
+
+        self::assertSame([3], $this->searcher->search($criteria)->productIds);
     }
 
     public function test_in_stock_filter(): void
@@ -252,7 +260,7 @@ final class ProductSearcherTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private function document(int $id, string $name, string $sku, ?int $priceMin, ?int $priceMax, array $taxons, bool $inStock, string $createdAt, array $extra = []): array
+    private function document(int $id, string $name, string $sku, ?int $price, ?int $priceMin, ?int $priceMax, array $taxons, bool $inStock, string $createdAt, array $extra = []): array
     {
         return $extra + [
             'id' => $id,
@@ -261,6 +269,7 @@ final class ProductSearcherTest extends TestCase
             'sku' => [$sku],
             'enabled' => true,
             'in_stock' => $inStock,
+            'price' => $price,
             'price_min' => $priceMin,
             'price_max' => $priceMax,
             'taxons' => $taxons,

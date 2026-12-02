@@ -139,8 +139,8 @@ final class SearchQueryBuilder
         return match ($criteria->sort) {
             SearchCriteria::SORT_NAME_ASC => [['name.raw' => 'asc'], ['id' => 'asc']],
             SearchCriteria::SORT_NAME_DESC => [['name.raw' => 'desc'], ['id' => 'asc']],
-            SearchCriteria::SORT_PRICE_ASC => [['price_min' => ['order' => 'asc'] + $missingLast], ['id' => 'asc']],
-            SearchCriteria::SORT_PRICE_DESC => [['price_max' => ['order' => 'desc'] + $missingLast], ['id' => 'asc']],
+            SearchCriteria::SORT_PRICE_ASC => [['price' => ['order' => 'asc'] + $missingLast], ['id' => 'asc']],
+            SearchCriteria::SORT_PRICE_DESC => [['price' => ['order' => 'desc'] + $missingLast], ['id' => 'asc']],
             SearchCriteria::SORT_NEWEST => [['created_at' => 'desc'], ['id' => 'desc']],
             SearchCriteria::SORT_POSITION => [
                 ['taxon_positions.position' => ['order' => 'asc', 'nested' => [

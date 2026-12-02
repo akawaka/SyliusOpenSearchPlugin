@@ -113,7 +113,7 @@ final class IndexDefinitionProviderTest extends TestCase
 
         self::assertSame('strict', $mappings['dynamic']);
         self::assertEqualsCanonicalizing(
-            ['id', 'code', 'slug', 'enabled', 'created_at', 'updated_at', 'name', 'suggest', 'sku', 'description', 'short_description', 'main_taxon', 'taxons', 'taxon_names', 'taxon_positions', 'attributes', 'options', 'price_min', 'price_max', 'in_stock', 'image'],
+            ['id', 'code', 'slug', 'enabled', 'created_at', 'updated_at', 'name', 'suggest', 'sku', 'description', 'short_description', 'main_taxon', 'taxons', 'taxon_names', 'taxon_positions', 'attributes', 'options', 'price', 'price_min', 'price_max', 'in_stock', 'image'],
             array_keys($mappings['properties']),
         );
     }
