@@ -11,7 +11,7 @@
     "require": {
         "php": "^8.2",
         "opensearch-project/opensearch-php": "^2.4",
-        "sylius/sylius": "^2.0"
+        "sylius/sylius": "^2.2"
     },
     "require-dev": {
         "behat/behat": "^3.22",
