@@ -79,7 +79,6 @@
             field.hidden = field.getAttribute('data-facet-only').split(' ').indexOf(type) === -1;
         });
         block.querySelectorAll('[data-facet-limit]').forEach(function (field) { field.hidden = !hasLimit; });
-        block.querySelectorAll('[data-facet-nolimit]').forEach(function (field) { field.hidden = hasLimit; });
     }
 
     function bind(block) {

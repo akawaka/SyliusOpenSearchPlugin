@@ -20,7 +20,6 @@
             <div class="col-12 col-md-6" data-facet-only="attribute">{{ form_row(block.attributeCode) }}</div>
             <div class="col-12 col-md-6">{{ form_row(block.title) }}</div>
             <div class="col-12 col-md-4" data-facet-limit>{{ form_row(block.limit) }}</div>
-            <div class="col-12 text-secondary small" data-facet-nolimit>{{ 'akawaka_sylius_open_search.admin.facets.no_setting'|trans }}</div>
         </div>
         {{ form_widget(block.position, {type: 'hidden', attr: {'data-facet-position': ''}}) }}
         {{ form_errors(block) }}

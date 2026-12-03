@@ -34,7 +34,6 @@ akawaka_sylius_open_search:
             option: Product option
             attribute: Product attribute
             limit: 'Maximum values shown'
-            limit_help: 'Number of values listed in the block.'
             enabled: Enabled
     admin:
         index:
@@ -62,7 +61,6 @@ akawaka_sylius_open_search:
             synonyms_failed: 'The synonyms could not be applied: %error%'
             invalid_token: The security token is invalid, please try again.
         facets:
-            no_setting: 'This filter has no setting.'
             configure: 'Configure filters'
             title: Search filters
             all: 'All categories (default)'

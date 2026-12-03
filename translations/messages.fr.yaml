@@ -34,7 +34,6 @@ akawaka_sylius_open_search:
             option: Option produit
             attribute: Attribut produit
             limit: 'Nombre maximum de valeurs'
-            limit_help: 'Nombre de valeurs listées dans le bloc.'
             enabled: Activé
     admin:
         index:
@@ -62,7 +61,6 @@ akawaka_sylius_open_search:
             synonyms_failed: 'Les synonymes n’ont pas pu être appliqués : %error%'
             invalid_token: Le jeton de sécurité est invalide, veuillez réessayer.
         facets:
-            no_setting: 'Ce filtre n’a pas de réglage.'
             configure: 'Configurer les filtres'
             title: Filtres de recherche
             all: 'Toutes les catégories (par défaut)'
