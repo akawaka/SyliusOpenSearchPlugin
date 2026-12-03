@@ -75,7 +75,11 @@ final class FacetController
             }
         }
 
-        foreach (array_values($submitted) as $position => $block) {
+        // The form keeps its children in the order they were loaded: the order chosen by the user is the submitted position.
+        $ordered = array_values($submitted);
+        usort($ordered, static fn (FacetBlockInterface $a, FacetBlockInterface $b): int => $a->getPosition() <=> $b->getPosition());
+
+        foreach ($ordered as $position => $block) {
             $block->setTaxon($taxon);
             $block->setPosition($position);
             $this->entityManager->persist($block);
