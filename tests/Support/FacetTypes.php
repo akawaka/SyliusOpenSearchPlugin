@@ -12,6 +12,7 @@ use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Type\PriceFacetType;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Type\StockFacetType;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Type\TaxonFacetType;
 use Sylius\Resource\Doctrine\Persistence\RepositoryInterface;
+use Sylius\Resource\Model\ResourceInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /** The built-in facet types, for tests that do not build the container. */
@@ -49,8 +50,47 @@ final class FacetTypes
         };
     }
 
+    /** A repository that is never queried: the types only keep it for their own lookups. */
     private static function repository(): RepositoryInterface
     {
-        return (new \PHPUnit\Framework\MockObject\Generator\Generator())->testDouble(RepositoryInterface::class, true, [], [], '', true, false, true, false, false);
+        return new class() implements RepositoryInterface {
+            public function createPaginator(array $criteria = [], array $sorting = []): iterable
+            {
+                return [];
+            }
+
+            public function add(ResourceInterface $resource): void
+            {
+            }
+
+            public function remove(ResourceInterface $resource): void
+            {
+            }
+
+            public function find(mixed $id): ?object
+            {
+                return null;
+            }
+
+            public function findAll(): array
+            {
+                return [];
+            }
+
+            public function findBy(array $criteria, ?array $orderBy = null, ?int $limit = null, ?int $offset = null): array
+            {
+                return [];
+            }
+
+            public function findOneBy(array $criteria): ?object
+            {
+                return null;
+            }
+
+            public function getClassName(): string
+            {
+                return ResourceInterface::class;
+            }
+        };
     }
 }
