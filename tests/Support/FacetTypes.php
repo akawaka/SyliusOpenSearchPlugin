@@ -51,6 +51,6 @@ final class FacetTypes
 
     private static function repository(): RepositoryInterface
     {
-        return (new \PHPUnit\Framework\MockObject\Generator\Generator())->testDouble(RepositoryInterface::class, true, [], [], '', true, false, false, false, false);
+        return (new \PHPUnit\Framework\MockObject\Generator\Generator())->testDouble(RepositoryInterface::class, true, [], [], '', true, false, true, false, false);
     }
 }
