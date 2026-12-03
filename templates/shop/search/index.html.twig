@@ -29,37 +29,20 @@
                 <h1 class="mb-3 text-break">{{ 'akawaka_sylius_open_search.ui.search'|trans({}, t) }}</h1>
 
                 {% if not unavailable %}
-                    <p class="mb-4" {{ sylius_test_html_attribute('search-count') }}>
-                        {% if criteria.query is not empty %}
-                            {{ 'akawaka_sylius_open_search.ui.results_for'|trans({'%count%': listing.result.total, '%query%': criteria.query}, t) }}
-                        {% else %}
-                            {{ 'akawaka_sylius_open_search.ui.results'|trans({'%count%': listing.result.total}, t) }}
+                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-5">
+                        <p class="mb-0" {{ sylius_test_html_attribute('search-count') }}>
+                            {% if criteria.query is not empty %}
+                                {{ 'akawaka_sylius_open_search.ui.results_for'|trans({'%count%': listing.result.total, '%query%': criteria.query}, t) }}
+                            {% else %}
+                                {{ 'akawaka_sylius_open_search.ui.results'|trans({'%count%': listing.result.total}, t) }}
+                            {% endif %}
+                        </p>
+
+                        {% if listing.result.total > 0 %}
+                            {% include '@AKAWAKASyliusOpenSearchPlugin/shop/shared/listing/controls.html.twig' with { criteria: criteria, limits: listing.limits, sorts: sorts, route: route, route_params: route_params } only %}
                         {% endif %}
-                    </p>
-                {% endif %}
-
-                <div class="row flex-column flex-md-row align-items-end justify-content-end gap-2 gap-md-0 mb-5">
-                    <div class="col">
-                        <form method="get" action="{{ path(route) }}" id="akawaka-search-form">
-                            {# A new search starts from scratch, only the way the results are displayed is kept. #}
-                            {% if app.request.query.has('sort') %}<input type="hidden" name="sort" value="{{ app.request.query.get('sort') }}">{% endif %}
-                            {% if app.request.query.has('limit') %}<input type="hidden" name="limit" value="{{ app.request.query.get('limit') }}">{% endif %}
-                            <div class="input-group">
-                                <input type="search" id="akawaka-search-q" name="q" value="{{ query_string }}" class="form-control" autocomplete="off" placeholder="{{ 'akawaka_sylius_open_search.ui.placeholder'|trans({}, t) }}" aria-label="{{ 'akawaka_sylius_open_search.ui.search'|trans({}, t) }}">
-                                <button class="btn btn btn-outline-secondary btn-sm" type="submit" {{ sylius_test_html_attribute('search') }} aria-label="{{ 'akawaka_sylius_open_search.ui.search'|trans({}, t) }}">
-                                    {{ ux_icon('tabler:search') }}
-                                </button>
-                                <a class="btn btn btn-outline-secondary btn-sm" href="{{ path(route, {q: query_string}) }}" {{ sylius_test_html_attribute('clear') }} aria-label="{{ 'akawaka_sylius_open_search.ui.reset'|trans({}, t) }}">
-                                    {{ ux_icon('tabler:x') }}
-                                </a>
-                            </div>
-                        </form>
                     </div>
-
-                    {% if not unavailable and listing.result.total > 0 %}
-                        {% include '@AKAWAKASyliusOpenSearchPlugin/shop/shared/listing/controls.html.twig' with { criteria: criteria, limits: listing.limits, sorts: sorts, route: route, route_params: route_params } only %}
-                    {% endif %}
-                </div>
+                {% endif %}
 
                 {% if unavailable %}
                     {{ messages.error('akawaka_sylius_open_search.ui.unavailable'|trans({}, t)) }}

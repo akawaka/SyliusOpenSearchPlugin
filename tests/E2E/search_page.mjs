@@ -35,17 +35,11 @@ try {
   await b.evaluate(`[...document.querySelectorAll('.dropdown-item')].find(a => new URL(a.href).searchParams.get('limit') === '24').click()`); await nav(`location.search.includes('limit=24')`);
   check('limit keeps sort and category', /sort=price_asc/.test(await q()) && /taxon/.test(await q()), await q());
   check('limit label shown', (await b.evaluate(`document.body.innerText`)).includes('Show: 24'));
-  // search box keeps the choices, resets the page
-  await b.evaluate(`const i = document.getElementById('akawaka-search-q'); i.value = 'shirt blue'; i.form.querySelector('button[type=submit]').click()`); await nav(`location.search.includes('blue')`);
-  check('new search keeps sort, limit and category', /sort=price_asc/.test(await q()) && /limit=24/.test(await q()) && /taxon/.test(await q()) && !/page=/.test(await q()), await q());
   // price form keeps the rest
   await b.go(`${B}?q=${QUERY}&sort=price_desc`);
   await b.evaluate(`const f = document.querySelector('[data-test-search-refinements]'); f.querySelector('[name=price_min]').value = '90'; f.querySelector('button[type=submit]').click()`); await nav(`location.search.includes('price_min')`);
   check('price filter keeps q and sort', new RegExp(`q=${QUERY}`).test(await q()) && /sort=price_desc/.test(await q()) && /price_min=90/.test(await q()), await q());
   check('price filter narrows the results', (await total()) < all, `${await total()}/${all}`);
-  // clear button
-  await b.evaluate(`document.querySelector('[data-test-clear]').click()`); await nav(`!location.search.includes('price_min')`);
-  check('clear button resets filters', !(await q()).includes('sort') && new RegExp(`q=${QUERY}`).test(await q()), await q());
   // invalid limit falls back
   await b.go(`${B}?q=${QUERY}&limit=999`);
   check('unknown limit is ignored', (await count()) === 12, String(await count()));
