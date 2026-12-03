@@ -53,7 +53,7 @@ final class PriceFacetType extends AbstractFacetType
 
         return [
             'template' => '@AKAWAKASyliusOpenSearchPlugin/shop/shared/facets/price.html.twig',
-            'title' => $this->getTitle(null, 'akawaka_sylius_open_search.ui.price'),
+            'title' => $this->getTitle($context->block, 'akawaka_sylius_open_search.ui.price'),
             'min' => $min / 100,
             'max' => $max / 100,
             'selected_min' => is_scalar($query['price_min'] ?? null) ? (string) $query['price_min'] : '',

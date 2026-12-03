@@ -34,7 +34,7 @@ final class StockFacetType extends AbstractFacetType
         }
 
         return [
-            'title' => $this->getTitle(null, 'akawaka_sylius_open_search.ui.availability'),
+            'title' => $this->getTitle($context->block, 'akawaka_sylius_open_search.ui.availability'),
             'values' => [[
                 'label' => $this->translator->trans('akawaka_sylius_open_search.ui.in_stock_only', [], 'akawaka_sylius_open_search'),
                 'count' => $count,
