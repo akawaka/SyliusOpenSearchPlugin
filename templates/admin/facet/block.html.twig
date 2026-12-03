@@ -1,7 +1,7 @@
-<div class="card mb-3" draggable="true" data-facet-block data-test-facet-block>
+<div class="card mb-3" data-facet-block data-test-facet-block>
     <div class="card-header">
         <div class="d-flex flex-wrap align-items-center gap-3 w-100">
-            <span class="text-secondary" style="cursor: grab" title="{{ 'akawaka_sylius_open_search.admin.facets.drag'|trans }}">{{ ux_icon('tabler:grip-vertical', {class: 'icon icon-1'}) }}</span>
+            <span class="text-secondary" style="cursor: grab" data-facet-handle title="{{ 'akawaka_sylius_open_search.admin.facets.drag'|trans }}">{{ ux_icon('tabler:grip-vertical', {class: 'icon icon-1'}) }}</span>
             <div style="min-width: 14rem">{{ form_widget(block.type, {attr: {'data-facet-type': '', 'aria-label': 'akawaka_sylius_open_search.form.facet.type'|trans}}) }}</div>
             <div class="ms-md-auto d-flex align-items-center gap-3">
                 <div class="mb-0">{{ form_row(block.enabled, {row_attr: {class: 'mb-0'}}) }}</div>

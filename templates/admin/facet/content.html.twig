@@ -87,8 +87,12 @@
         block.querySelector('[data-facet-remove]').addEventListener('click', function () { block.remove(); renumber(); });
         block.querySelector('[data-facet-up]').addEventListener('click', function () { if (block.previousElementSibling) { container.insertBefore(block, block.previousElementSibling); renumber(); } });
         block.querySelector('[data-facet-down]').addEventListener('click', function () { if (block.nextElementSibling) { container.insertBefore(block.nextElementSibling, block); renumber(); } });
+        // Only the grip starts a drag: the block is draggable while the pointer is held on it.
+        var handle = block.querySelector('[data-facet-handle]');
+        handle.addEventListener('mousedown', function () { block.draggable = true; });
+        handle.addEventListener('mouseup', function () { block.draggable = false; });
         block.addEventListener('dragstart', function (event) { block.classList.add('opacity-50'); event.dataTransfer.setData('text/plain', ''); container.dragged = block; });
-        block.addEventListener('dragend', function () { block.classList.remove('opacity-50'); container.dragged = null; renumber(); });
+        block.addEventListener('dragend', function () { block.draggable = false; block.classList.remove('opacity-50'); container.dragged = null; renumber(); });
         refresh(block);
     }
 
