@@ -6,6 +6,7 @@ namespace AKAWAKA\SyliusOpenSearchPlugin\Search;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetTypeRegistry;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Sort\SortRegistry;
 
 /**
  * Translates {@see SearchCriteria} into an OpenSearch request body.
@@ -23,6 +24,7 @@ final class SearchQueryBuilder
     public function __construct(
         private readonly array $fields,
         private readonly FacetTypeRegistry $facetTypes,
+        private readonly SortRegistry $sorts,
         private readonly string $fuzziness = 'AUTO',
         private readonly int $fuzzyPrefixLength = 1,
         private readonly int $fuzzyMaxExpansions = 50,
@@ -134,23 +136,8 @@ final class SearchQueryBuilder
     /** @return array<int, array<string, mixed>|string> */
     private function buildSort(SearchCriteria $criteria): array
     {
-        $missingLast = ['missing' => '_last'];
+        $key = $this->sorts->has($criteria->sort) ? $criteria->sort : $this->sorts->getDefault($criteria->taxonScope);
 
-        return match ($criteria->sort) {
-            SearchCriteria::SORT_NAME_ASC => [['name.raw' => 'asc'], ['id' => 'asc']],
-            SearchCriteria::SORT_NAME_DESC => [['name.raw' => 'desc'], ['id' => 'asc']],
-            SearchCriteria::SORT_PRICE_ASC => [['price' => ['order' => 'asc'] + $missingLast], ['id' => 'asc']],
-            SearchCriteria::SORT_PRICE_DESC => [['price' => ['order' => 'desc'] + $missingLast], ['id' => 'asc']],
-            SearchCriteria::SORT_NEWEST => [['created_at' => 'desc'], ['id' => 'desc']],
-            SearchCriteria::SORT_POSITION => [
-                ['taxon_positions.position' => ['order' => 'asc', 'nested' => [
-                    'path' => 'taxon_positions',
-                    'filter' => ['term' => ['taxon_positions.taxon' => $criteria->taxonScope]],
-                ]] + $missingLast],
-                ['created_at' => 'desc'],
-                ['id' => 'desc'],
-            ],
-            default => ['_score', ['created_at' => 'desc'], ['id' => 'desc']],
-        };
+        return $this->sorts->get($key)->buildSort($criteria);
     }
 }

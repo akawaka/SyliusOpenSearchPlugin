@@ -8,6 +8,7 @@ use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteria;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder;
 use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\FacetTypes;
+use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\Sorts;
 use PHPUnit\Framework\TestCase;
 
 final class SearchQueryBuilderTest extends TestCase
@@ -16,7 +17,7 @@ final class SearchQueryBuilderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->builder = new SearchQueryBuilder(['name' => 5.0, 'sku' => 4.0, 'description' => 1.0], FacetTypes::registry(), 'AUTO', 1, 50);
+        $this->builder = new SearchQueryBuilder(['name' => 5.0, 'sku' => 4.0, 'description' => 1.0], FacetTypes::registry(), Sorts::registry(), 'AUTO', 1, 50);
     }
 
     public function test_text_query_is_fuzzy_weighted_and_matches_partial_words(): void

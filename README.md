@@ -178,7 +178,7 @@ Integration tests run against a real OpenSearch (`OPENSEARCH_URL`, default
 | Query parameter | Meaning |
 |---|---|
 | `q` | Search text. Typos are tolerated and partially typed words match. Every word must match. |
-| `sort` | `relevance` (default), `newest`, `name_asc`, `name_desc`, `price_asc`, `price_desc` |
+| `sort` | `relevance` (default), `newest`, `name_asc`, `name_desc`, `price_asc`, `price_desc`, plus your own sorts (taxon pages: `position` by default) |
 | `taxon[]` | Taxon codes (a product matches if it belongs to any of them) |
 | `price_min`, `price_max` | In the channel currency; applied to the price shown on the product card (the first enabled variant) |
 | `in_stock` | `1` to hide out-of-stock products |
@@ -192,6 +192,8 @@ page answers `503` with a friendly message.
 
 Tuning (fields and boosts, fuzziness, page size) is done under `akawaka_sylius_open_search.search`.
 The page reuses the markup and classes of the Sylius product listing (breadcrumbs, search field, "Show" and "Sort" menus, product grid, pagination) so it matches the rest of the catalog. Override `@AKAWAKASyliusOpenSearchPlugin/shop/search/index.html.twig` to change it.
+
+Each sort is a PHP class tagged with `#[AsSort]`: to add your own (best rated, best sellers...), see [Add a sort](docs/custom-sort.md).
 
 Browser test: `BASE_URL=http://127.0.0.1:8080 node tests/E2E/search_page.mjs`.
 

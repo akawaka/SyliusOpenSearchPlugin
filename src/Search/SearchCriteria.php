@@ -23,25 +23,6 @@ final class SearchCriteria
     /** Order of the products inside the taxon: only meaningful with a taxon scope. */
     public const SORT_POSITION = 'position';
 
-    public const SORTS = [
-        self::SORT_RELEVANCE,
-        self::SORT_NEWEST,
-        self::SORT_NAME_ASC,
-        self::SORT_NAME_DESC,
-        self::SORT_PRICE_ASC,
-        self::SORT_PRICE_DESC,
-    ];
-
-    /** Sorts of a taxon page: the ones of the search page and the position inside the taxon. */
-    public const TAXON_SORTS = [
-        self::SORT_POSITION,
-        self::SORT_NEWEST,
-        self::SORT_NAME_ASC,
-        self::SORT_NAME_DESC,
-        self::SORT_PRICE_ASC,
-        self::SORT_PRICE_DESC,
-    ];
-
     /** OpenSearch refuses to page beyond index.max_result_window (10 000 by default). */
     private const MAX_RESULT_WINDOW = 10000;
 
@@ -94,11 +75,8 @@ final class SearchCriteria
         $this->query = trim($query);
         $this->perPage = max(1, min($perPage, self::MAX_PER_PAGE));
         $this->page = max(1, min($page, intdiv(self::MAX_RESULT_WINDOW, $this->perPage)));
-        $this->sort = match (true) {
-            self::SORT_POSITION === $sort => null === $taxonScope ? self::SORT_RELEVANCE : self::SORT_POSITION,
-            in_array($sort, self::SORTS, true) => $sort,
-            default => self::SORT_RELEVANCE,
-        };
+        // The sort keys are validated against the registry by SearchCriteriaFactory.
+        $this->sort = self::SORT_POSITION === $sort && null === $taxonScope ? self::SORT_RELEVANCE : $sort;
         $this->options = self::cleanSelection($options);
         $this->attributes = self::cleanSelection($attributes);
         $this->taxons = array_values(array_unique(array_filter($taxons, static fn (string $code): bool => '' !== $code)));

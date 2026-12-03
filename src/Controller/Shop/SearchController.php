@@ -6,7 +6,7 @@ namespace AKAWAKA\SyliusOpenSearchPlugin\Controller\Shop;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Exception\SearchUnavailableException;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\ListingProvider;
-use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteria;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Sort\SortRegistry;
 use Sylius\Component\Channel\Context\ChannelContextInterface;
 use Sylius\Component\Core\Model\ChannelInterface;
 use Sylius\Component\Locale\Context\LocaleContextInterface;
@@ -22,6 +22,7 @@ final class SearchController
         private readonly ChannelContextInterface $channelContext,
         private readonly LocaleContextInterface $localeContext,
         private readonly Environment $twig,
+        private readonly SortRegistry $sorts,
     ) {
     }
 
@@ -51,7 +52,7 @@ final class SearchController
             'unavailable' => false,
             'listing' => $listing,
             'criteria' => $listing->criteria,
-            'sorts' => SearchCriteria::SORTS,
+            'sorts' => $this->sorts->getMenu(null),
             'query_string' => $listing->criteria->query,
         ]));
     }

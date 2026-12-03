@@ -9,6 +9,7 @@ use AKAWAKA\SyliusOpenSearchPlugin\Message\ReindexProducts;
 use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncProducts;
 use AKAWAKA\SyliusOpenSearchPlugin\Message\SyncTaxonProducts;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Attribute\AsFacetType;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Sort\Attribute\AsSort;
 use Sylius\Bundle\CoreBundle\DependencyInjection\PrependDoctrineMigrationsTrait;
 use Sylius\Bundle\ResourceBundle\DependencyInjection\Extension\AbstractResourceExtension;
 use Symfony\Component\Config\FileLocator;
@@ -53,6 +54,13 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
             AsFacetType::class,
             static function (ChildDefinition $definition): void {
                 $definition->addTag(AsFacetType::TAG);
+            },
+        );
+
+        $container->registerAttributeForAutoconfiguration(
+            AsSort::class,
+            static function (ChildDefinition $definition): void {
+                $definition->addTag(AsSort::TAG);
             },
         );
 

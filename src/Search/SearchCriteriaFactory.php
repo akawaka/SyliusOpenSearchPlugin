@@ -6,6 +6,7 @@ namespace AKAWAKA\SyliusOpenSearchPlugin\Search;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetTypeRegistry;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Sort\SortRegistry;
 use Symfony\Component\HttpFoundation\Request;
 
 /** Reads the search, listing and facet parameters of the query string. */
@@ -15,6 +16,7 @@ final class SearchCriteriaFactory
     public function __construct(
         private readonly int $perPage,
         private readonly FacetTypeRegistry $facetTypes,
+        private readonly SortRegistry $sorts,
         private readonly array $perPageOptions = [],
     ) {
     }
@@ -41,7 +43,7 @@ final class SearchCriteriaFactory
             $this->getString($request, 'q'),
             max(1, $request->query->getInt('page', 1)),
             $this->getPerPage($request),
-            $this->getString($request, 'sort', null === $taxonScope ? SearchCriteria::SORT_RELEVANCE : SearchCriteria::SORT_POSITION),
+            $this->sorts->resolve($this->getString($request, 'sort'), $taxonScope),
             array_values(array_filter($request->query->all('taxon'), 'is_string')),
             $this->toMinorUnits($this->getString($request, 'price_min')),
             $this->toMinorUnits($this->getString($request, 'price_max')),

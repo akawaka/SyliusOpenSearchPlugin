@@ -108,6 +108,7 @@
         <service id="akawaka_sylius_open_search.search.query_builder" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder">
             <argument>%akawaka_sylius_open_search.search.fields%</argument>
             <argument type="service" id="akawaka_sylius_open_search.facet.registry" />
+            <argument type="service" id="akawaka_sylius_open_search.sort.registry" />
             <argument>%akawaka_sylius_open_search.search.fuzziness%</argument>
             <argument>%akawaka_sylius_open_search.search.fuzzy_prefix_length%</argument>
             <argument>%akawaka_sylius_open_search.search.fuzzy_max_expansions%</argument>
@@ -131,6 +132,7 @@
         <service id="akawaka_sylius_open_search.search.criteria_factory" class="AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteriaFactory">
             <argument>%akawaka_sylius_open_search.search.per_page%</argument>
             <argument type="service" id="akawaka_sylius_open_search.facet.registry" />
+            <argument type="service" id="akawaka_sylius_open_search.sort.registry" />
             <argument>%akawaka_sylius_open_search.search.per_page_options%</argument>
         </service>
 
@@ -144,6 +146,12 @@
         </service>
 
         <service id="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\QueryStringHelper" />
+
+        <service id="akawaka_sylius_open_search.sort.registry" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Sort\SortRegistry">
+            <argument type="tagged_iterator" tag="akawaka_sylius_open_search.sort" />
+        </service>
+
+        <prototype namespace="AKAWAKA\SyliusOpenSearchPlugin\Search\Sort\Type\" resource="../src/Search/Sort/Type/" autoconfigure="true" />
 
         <service id="akawaka_sylius_open_search.facet_type.taxon" class="AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\Type\TaxonFacetType" autoconfigure="true">
             <argument type="service" id="translator" />
@@ -185,6 +193,7 @@
             <argument type="service" id="sylius.context.channel" />
             <argument type="service" id="sylius.context.locale" />
             <argument type="service" id="twig" />
+            <argument type="service" id="akawaka_sylius_open_search.sort.registry" />
             <tag name="controller.service_arguments" />
         </service>
 
@@ -194,6 +203,7 @@
             <argument type="service" id="sylius.context.channel" />
             <argument type="service" id="sylius.context.locale" />
             <argument type="service" id="twig" />
+            <argument type="service" id="akawaka_sylius_open_search.sort.registry" />
         </service>
 
         <service id="akawaka_sylius_open_search.listener.taxon_page_controller" class="AKAWAKA\SyliusOpenSearchPlugin\EventListener\TaxonPageControllerListener">

@@ -6,7 +6,7 @@ namespace AKAWAKA\SyliusOpenSearchPlugin\Controller\Shop;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Exception\SearchUnavailableException;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\ListingProvider;
-use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteria;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Sort\SortRegistry;
 use Sylius\Component\Channel\Context\ChannelContextInterface;
 use Sylius\Component\Core\Model\ChannelInterface;
 use Sylius\Component\Locale\Context\LocaleContextInterface;
@@ -28,6 +28,7 @@ final class TaxonController
         private readonly ChannelContextInterface $channelContext,
         private readonly LocaleContextInterface $localeContext,
         private readonly Environment $twig,
+        private readonly SortRegistry $sorts,
     ) {
     }
 
@@ -61,7 +62,7 @@ final class TaxonController
         return new Response($this->twig->render('@AKAWAKASyliusOpenSearchPlugin/shop/taxon/index.html.twig', [
             'taxon' => $taxon,
             'listing' => $listing,
-            'sorts' => SearchCriteria::TAXON_SORTS,
+            'sorts' => $this->sorts->getMenu($taxon->getCode()),
         ]));
     }
 }

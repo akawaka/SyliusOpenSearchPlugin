@@ -18,6 +18,7 @@ use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder;
 use OpenSearch\Client;
 use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\CollectionFacetType;
 use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\FacetTypes;
+use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\Sorts;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -47,7 +48,7 @@ final class ProductSearcherTest extends TestCase
         $this->searcher = new ProductSearcher(
             $this->client,
             $names,
-            new SearchQueryBuilder(['name' => 5.0, 'sku' => 4.0, 'short_description' => 2.0, 'description' => 1.0], FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())])),
+            new SearchQueryBuilder(['name' => 5.0, 'sku' => 4.0, 'short_description' => 2.0, 'description' => 1.0], FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())]), Sorts::registry()),
             new FacetResultParser(FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())])),
         );
 
@@ -231,7 +232,7 @@ final class ProductSearcherTest extends TestCase
         (new ProductSearcher(
             $this->client,
             new IndexNameProvider('does_not_exist', new MockClock()),
-            new SearchQueryBuilder(['name' => 1.0], FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())])),
+            new SearchQueryBuilder(['name' => 1.0], FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())]), Sorts::registry()),
             new FacetResultParser(FacetTypes::registry(extra: [new CollectionFacetType(FacetTypes::translator(), new QueryStringHelper())])),
         ))->search(new SearchCriteria('WEB', 'en_US', 'mug'));
     }
