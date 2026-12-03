@@ -113,6 +113,10 @@ Database credentials should be configured in:
 - `tests/TestApplication/.env` (for development)
 - `tests/TestApplication/.env.test` (for testing)
 
+## Skills
+
+Favor the use of shared skills (e.g. `git-commit` for commits, `audit-*` for code audits, `task-workflow` for non-trivial tasks) over ad-hoc manual workflows whenever a listed skill covers the task.
+
 ## AI Development Guides
 
 This project includes specialized AI guides to assist with common plugin development tasks:
