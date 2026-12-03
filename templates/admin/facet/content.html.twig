@@ -114,7 +114,12 @@
     renumber();
 
     document.getElementById('facet-add').addEventListener('click', function () {
+        // Never reuse a name: after a failed validation the existing indexes may not be contiguous.
         var index = parseInt(container.getAttribute('data-index'), 10);
+        container.querySelectorAll('[data-facet-position]').forEach(function (input) {
+            var match = /\[(\d+)\]\[position\]$/.exec(input.name);
+            if (match) { index = Math.max(index, parseInt(match[1], 10) + 1); }
+        });
         container.setAttribute('data-index', index + 1);
         var holder = document.createElement('div');
         holder.innerHTML = container.getAttribute('data-prototype').replace(/__name__/g, index);
