@@ -16,8 +16,8 @@ class ProductSearcher
         private readonly Client $client,
         private readonly IndexNameProvider $indexNameProvider,
         private readonly SearchQueryBuilder $queryBuilder,
+        private readonly FacetResultParser $facetParser,
         private readonly ClosedIndexRetry $retry = new ClosedIndexRetry(),
-        private readonly FacetResultParser $facetParser = new FacetResultParser(),
     ) {
     }
 

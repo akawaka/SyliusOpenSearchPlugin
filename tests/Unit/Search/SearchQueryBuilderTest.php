@@ -7,6 +7,7 @@ namespace Tests\AKAWAKA\SyliusOpenSearchPlugin\Unit\Search;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteria;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchQueryBuilder;
+use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\FacetTypes;
 use PHPUnit\Framework\TestCase;
 
 final class SearchQueryBuilderTest extends TestCase
@@ -15,7 +16,7 @@ final class SearchQueryBuilderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->builder = new SearchQueryBuilder(['name' => 5.0, 'sku' => 4.0, 'description' => 1.0], 'AUTO', 1, 50);
+        $this->builder = new SearchQueryBuilder(['name' => 5.0, 'sku' => 4.0, 'description' => 1.0], FacetTypes::registry(), 'AUTO', 1, 50);
     }
 
     public function test_text_query_is_fuzzy_weighted_and_matches_partial_words(): void
@@ -62,8 +63,8 @@ final class SearchQueryBuilderTest extends TestCase
         self::assertSame([
             'taxon' => ['terms' => ['taxons' => ['mugs', 'tea']]],
             'price' => ['bool' => ['filter' => [
-                ['range' => ['price_max' => ['gte' => 1000]]],
-                ['range' => ['price_min' => ['lte' => 5000]]],
+                ['range' => ['price' => ['gte' => 1000]]],
+                ['range' => ['price' => ['lte' => 5000]]],
             ]]],
             'stock' => ['term' => ['in_stock' => true]],
             'option:color' => ['nested' => ['path' => 'options', 'query' => ['bool' => ['filter' => [
@@ -120,8 +121,8 @@ final class SearchQueryBuilderTest extends TestCase
         ]));
 
         self::assertArrayHasKey('match_all', $body['aggs']['facet_p']['filter']);
-        self::assertSame(['min' => ['field' => 'price_min']], $body['aggs']['facet_p']['aggs']['min']);
-        self::assertSame(['max' => ['field' => 'price_max']], $body['aggs']['facet_p']['aggs']['max']);
+        self::assertSame(['min' => ['field' => 'price']], $body['aggs']['facet_p']['aggs']['min']);
+        self::assertSame(['max' => ['field' => 'price']], $body['aggs']['facet_p']['aggs']['max']);
         self::assertSame(['term' => ['in_stock' => true]], $body['aggs']['facet_s']['aggs']['in_stock']['filter']);
 
         $option = $body['aggs']['facet_o']['aggs']['values'];
@@ -172,8 +173,8 @@ final class SearchQueryBuilderTest extends TestCase
     {
         yield 'name asc' => [SearchCriteria::SORT_NAME_ASC, ['name.raw' => 'asc']];
         yield 'name desc' => [SearchCriteria::SORT_NAME_DESC, ['name.raw' => 'desc']];
-        yield 'price asc' => [SearchCriteria::SORT_PRICE_ASC, ['price_min' => ['order' => 'asc', 'missing' => '_last']]];
-        yield 'price desc' => [SearchCriteria::SORT_PRICE_DESC, ['price_max' => ['order' => 'desc', 'missing' => '_last']]];
+        yield 'price asc' => [SearchCriteria::SORT_PRICE_ASC, ['price' => ['order' => 'asc', 'missing' => '_last']]];
+        yield 'price desc' => [SearchCriteria::SORT_PRICE_DESC, ['price' => ['order' => 'desc', 'missing' => '_last']]];
         yield 'newest' => [SearchCriteria::SORT_NEWEST, ['created_at' => 'desc']];
     }
 }

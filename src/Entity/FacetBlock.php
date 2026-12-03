@@ -23,7 +23,6 @@ class FacetBlock implements FacetBlockInterface
 
     #[ORM\Column(type: 'string', length: 32)]
     #[Assert\NotBlank(groups: ['sylius'])]
-    #[Assert\Choice(choices: FacetDefinition::TYPES, groups: ['sylius'])]
     protected ?string $type = null;
 
     #[ORM\Column(type: 'integer')]

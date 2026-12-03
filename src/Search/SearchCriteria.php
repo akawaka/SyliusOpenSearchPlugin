@@ -72,6 +72,7 @@ final class SearchCriteria
      * @param array<string, array<int, string>> $attributes selected attribute values by attribute code (same rule)
      * @param ?string            $taxonScope taxon code every product must belong to (taxon page), its sub-taxons included
      * @param array<int, FacetDefinition> $facets facets to compute
+     * @param array<string, mixed> $selections selections of the other facet types, by type (see FacetTypeInterface::readSelection())
      */
     public function __construct(
         public readonly string $channelCode,
@@ -88,6 +89,7 @@ final class SearchCriteria
         array $attributes = [],
         public readonly ?string $taxonScope = null,
         public readonly array $facets = [],
+        public readonly array $selections = [],
     ) {
         $this->query = trim($query);
         $this->perPage = max(1, min($perPage, self::MAX_PER_PAGE));

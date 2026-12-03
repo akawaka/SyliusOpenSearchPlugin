@@ -161,6 +161,7 @@ final class IndexManagerTest extends TestCase
             'suggest' => ['input' => array_map(static fn (int $i): string => implode(' ', array_slice($words, $i)), array_keys($words))],
             'enabled' => true,
             'in_stock' => true,
+            'price' => 1000,
             'price_min' => 1000,
             'price_max' => 1000,
         ];

@@ -67,15 +67,10 @@ final class Configuration implements ConfigurationInterface
                     ->addDefaultsIfNotSet()
                     ->children()
                         ->arrayNode('fields')
-                            ->info('Searched fields, with their boost.')
+                            ->info('Searched fields, with their boost. Added to the boosts declared by the document contributors (#[AsDocumentFieldContributor(searchBoost: ...)]) and overriding them; 0 removes a field. Built-in: name 5, sku 4, short_description 2, description 1.')
                             ->useAttributeAsKey('name')
                             ->floatPrototype()->end()
-                            ->defaultValue([
-                                'name' => 5.0,
-                                'sku' => 4.0,
-                                'short_description' => 2.0,
-                                'description' => 1.0,
-                            ])
+                            ->defaultValue([])
                         ->end()
                         ->scalarNode('fuzziness')
                             ->info('"AUTO", "AUTO:3,6", or an edit distance (0, 1, 2).')

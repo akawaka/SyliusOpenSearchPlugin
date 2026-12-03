@@ -6,7 +6,7 @@ namespace AKAWAKA\SyliusOpenSearchPlugin\Form\Type;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Entity\FacetBlock;
 use AKAWAKA\SyliusOpenSearchPlugin\Entity\FacetBlockInterface;
-use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetTypeRegistry;
 use Sylius\Component\Product\Model\ProductAttributeInterface;
 use Sylius\Component\Product\Model\ProductOptionInterface;
 use Sylius\Resource\Doctrine\Persistence\RepositoryInterface;
@@ -28,15 +28,13 @@ final class FacetBlockType extends AbstractType
     public function __construct(
         private readonly RepositoryInterface $optionRepository,
         private readonly RepositoryInterface $attributeRepository,
+        private readonly FacetTypeRegistry $facetTypes,
     ) {
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $types = [];
-        foreach (FacetDefinition::TYPES as $type) {
-            $types['akawaka_sylius_open_search.facet.type.' . $type] = $type;
-        }
+        $withLimit = $this->facetTypes->getTypesWithLimit();
 
         $modes = [];
         foreach (FacetBlockInterface::MODES as $mode) {
@@ -46,8 +44,10 @@ final class FacetBlockType extends AbstractType
         $builder
             ->add('type', ChoiceType::class, [
                 'label' => 'akawaka_sylius_open_search.form.facet.type',
-                'choices' => $types,
+                'choices' => $this->facetTypes->getChoices(),
                 'choice_translation_domain' => 'messages',
+                // Lets the page show the "maximum values" setting only for the types that use it.
+                'choice_attr' => static fn (string $type): array => in_array($type, $withLimit, true) ? ['data-limit' => ''] : [],
             ])
             ->add('title', TextType::class, [
                 'label' => 'akawaka_sylius_open_search.form.facet.title',

@@ -24,7 +24,37 @@ With strong expertise in PHP and Symfony, AKAWAKA builds web solutions tailored 
 
 Requirements: PHP 8.2+, Sylius 2.2+, an OpenSearch 2.x server.
 
-1. Install the plugin and register the bundle:
+1. Add the [Akawaka Flex recipes](https://github.com/akawaka/symfony-recipes) endpoint to your project, then require the plugin:
+
+    ```bash
+    composer config --json extra.symfony.endpoint '["https://api.github.com/repos/akawaka/symfony-recipes/contents/index.json?ref=flex/main","flex://defaults"]'
+    composer require akawaka/sylius-open-search-plugin
+    ```
+
+    Symfony Flex registers the bundle, creates `config/packages/akawaka_sylius_open_search.yaml` and `config/routes/akawaka_sylius_open_search.yaml`, and adds `OPENSEARCH_URL` to your `.env` (see [Manual installation](#manual-installation-without-flex) for their content).
+
+2. Point the plugin to OpenSearch (`OPENSEARCH_URL` in `.env`, `http://localhost:9200` by default) and create the tables of the synonyms and of the facet blocks:
+
+    ```bash
+    bin/console doctrine:migrations:migrate
+    ```
+
+3. Build the indices (see [OpenSearch indexing](#opensearch-indexing)):
+
+    ```bash
+    bin/console akawaka:opensearch:reindex
+    ```
+
+4. Add the frontend entrypoint to your shop bundle (see [Frontend assets](#frontend-assets)).
+
+For development, `docker compose up -d opensearch` starts a single-node OpenSearch with security disabled.
+**Do not use that setup in production**: enable the security plugin and set `connection.username`, `connection.password` and `connection.ssl_verification`.
+
+### Manual installation (without Flex)
+
+Replace the first step above with:
+
+1. Require the plugin and register the bundle:
 
     ```bash
     composer require akawaka/sylius-open-search-plugin
@@ -56,26 +86,7 @@ Requirements: PHP 8.2+, Sylius 2.2+, an OpenSearch 2.x server.
         prefix: '/%sylius_admin.path_name%'
     ```
 
-3. Point the plugin to OpenSearch and create the table of the synonyms:
-
-    ```dotenv
-    OPENSEARCH_URL=http://localhost:9200
-    ```
-
-    ```bash
-    bin/console doctrine:migrations:migrate
-    ```
-
-4. Build the indices (see [OpenSearch indexing](#opensearch-indexing)):
-
-    ```bash
-    bin/console akawaka:opensearch:reindex
-    ```
-
-5. Add the frontend entrypoint to your shop bundle (see [Frontend assets](#frontend-assets)).
-
-For development, `docker compose up -d opensearch` starts a single-node OpenSearch with security disabled.
-**Do not use that setup in production**: enable the security plugin and set `connection.username`, `connection.password` and `connection.ssl_verification`.
+3. Set `OPENSEARCH_URL` in your `.env` (the default is `http://localhost:9200`).
 
 ## Configuration reference
 
@@ -97,7 +108,7 @@ akawaka_sylius_open_search:
     synonyms:
         sync_on_change: true           # false: disable the synonym listener
     search:
-        fields: { name: 5.0, sku: 4.0, short_description: 2.0, description: 1.0 }
+        fields: {}                     # extra boosts, e.g. { brand: 3.0 }; built-in: name 5, sku 4, short_description 2, description 1 (0 removes a field)
         fuzziness: AUTO                # "AUTO", "AUTO:3,6", 0, 1 or 2
         fuzzy_prefix_length: 1
         fuzzy_max_expansions: 50
@@ -151,6 +162,8 @@ A new timestamped index is filled next to the live one, then the alias is switch
 atomically and the previous index is removed: searches are never interrupted, and a
 failure leaves the live index untouched.
 
+To index your own fields, write a contributor class tagged with `#[AsDocumentFieldContributor]`: see the tutorial [Index and search a custom field](docs/custom-indexed-field.md).
+
 Analyzers are provided for English and French (stemming, stop words, elision, accent
 folding); other locales use a plain lowercase/ascii-folding chain.
 
@@ -166,7 +179,7 @@ Integration tests run against a real OpenSearch (`OPENSEARCH_URL`, default
 | `q` | Search text. Typos are tolerated and partially typed words match. Every word must match. |
 | `sort` | `relevance` (default), `newest`, `name_asc`, `name_desc`, `price_asc`, `price_desc` |
 | `taxon[]` | Taxon codes (a product matches if it belongs to any of them) |
-| `price_min`, `price_max` | In the channel currency; a product matches if one of its variants is in range |
+| `price_min`, `price_max` | In the channel currency; applied to the price shown on the product card (the first enabled variant) |
 | `in_stock` | `1` to hide out-of-stock products |
 | `limit` | Page size, one of `search.per_page_options` (default `search.per_page`) |
 | `page` | Page number |
@@ -181,7 +194,7 @@ The page reuses the markup and classes of the Sylius product listing (breadcrumb
 
 Browser test: `BASE_URL=http://127.0.0.1:8080 node tests/E2E/search_page.mjs`.
 
-**Note**: results are sorted by the price of their cheapest variant, whereas a product card shows the price of its first variant.
+**Note**: the price filter, the price sort and the bounds of the price block use the price shown on the product card, i.e. the one of the first enabled variant (indexed in the `price` field). The cheapest and the most expensive variants stay indexed in `price_min` and `price_max`. Run `akawaka:opensearch:reindex` after upgrading.
 
 ## Facets (filters of the category and search pages)
 
@@ -196,6 +209,8 @@ The left column of the **category pages** (`/taxons/...`) and of the **search pa
 | Product attribute | one attribute (select attributes show their translated choices) |
 
 Blocks can be added, removed, disabled and reordered (drag and drop, or the arrows). The configuration is either the **default** one, or one **per category**: a category with its own blocks replaces the default ones for itself and its sub-categories (the closest ancestor with blocks wins). Without any configuration, the pages show categories, price and stock.
+
+The type of a block is a PHP class: to add your own (a brand, a rating...), tag a class with `#[AsFacetType]`, see [Add a type of facet block](docs/custom-facet-block.md).
 
 Selecting several values of one block widens the results (OR), several blocks narrow them (AND), and a block keeps listing the values that are still reachable from its own selection. Selections are in the query string: `option[CODE][]`, `attribute[CODE][]`, `taxon[]`, `price_min`, `price_max`, `in_stock`.
 

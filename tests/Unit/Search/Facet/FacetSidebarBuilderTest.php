@@ -10,6 +10,7 @@ use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetSidebarBuilder;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchCriteria;
 use AKAWAKA\SyliusOpenSearchPlugin\Search\SearchResult;
+use Tests\AKAWAKA\SyliusOpenSearchPlugin\Support\FacetTypes;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Sylius\Component\Product\Model\ProductAttributeInterface;
@@ -31,13 +32,12 @@ final class FacetSidebarBuilderTest extends TestCase
         $translator = $this->createMock(TranslatorInterface::class);
         $translator->method('trans')->willReturnArgument(0);
 
-        $this->builder = new FacetSidebarBuilder(
-            $this->blocks,
+        $this->builder = new FacetSidebarBuilder($this->blocks, FacetTypes::registry(
             $this->createMock(RepositoryInterface::class),
             $this->createMock(RepositoryInterface::class),
             $this->createMock(RepositoryInterface::class),
             $translator,
-        );
+        ));
     }
 
     public function test_without_any_configuration_it_offers_categories_price_and_stock(): void
@@ -69,7 +69,7 @@ final class FacetSidebarBuilderTest extends TestCase
 
         self::assertSame('color', $definitions[0]->code);
         self::assertSame(7, $definitions[0]->limit);
-        self::assertSame('option:color', $definitions[0]->getFilterKey());
+        self::assertSame('option:color', FacetTypes::registry()->get('option')->getFilterKey($definitions[0]));
     }
 
     public function test_option_values_toggle_and_keep_the_other_choices(): void
@@ -108,5 +108,19 @@ final class FacetSidebarBuilderTest extends TestCase
         $result = new SearchResult([], 0, 1, 12, ['0' => ['min' => null, 'max' => null]]);
 
         self::assertSame([], $this->builder->buildViews([$block], $result, new SearchCriteria('WEB', 'en_US'), [], null, 'en_US'));
+    }
+
+    public function test_each_view_uses_the_template_of_its_type_or_the_default_one(): void
+    {
+        $price = new FacetBlock();
+        $price->setType(FacetDefinition::TYPE_PRICE);
+        $stock = new FacetBlock();
+        $stock->setType(FacetDefinition::TYPE_STOCK);
+
+        $result = new SearchResult([], 3, 1, 12, ['0' => ['min' => 1000, 'max' => 3000], '1' => ['count' => 2]]);
+        $views = $this->builder->buildViews([$price, $stock], $result, new SearchCriteria('WEB', 'en_US'), [], null, 'en_US');
+
+        self::assertSame('@AKAWAKASyliusOpenSearchPlugin/shop/shared/facets/price.html.twig', $views[0]['template']);
+        self::assertSame('@AKAWAKASyliusOpenSearchPlugin/shop/shared/facets/values.html.twig', $views[1]['template']);
     }
 }

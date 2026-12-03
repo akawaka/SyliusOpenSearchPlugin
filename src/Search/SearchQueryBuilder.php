@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AKAWAKA\SyliusOpenSearchPlugin\Search;
 
 use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetDefinition;
+use AKAWAKA\SyliusOpenSearchPlugin\Search\Facet\FacetTypeRegistry;
 
 /**
  * Translates {@see SearchCriteria} into an OpenSearch request body.
@@ -21,6 +22,7 @@ final class SearchQueryBuilder
      */
     public function __construct(
         private readonly array $fields,
+        private readonly FacetTypeRegistry $facetTypes,
         private readonly string $fuzziness = 'AUTO',
         private readonly int $fuzzyPrefixLength = 1,
         private readonly int $fuzzyMaxExpansions = 50,
@@ -97,41 +99,15 @@ final class SearchQueryBuilder
     }
 
     /**
-     * What the visitor selected in the facets, by the key of the facet that owns the selection.
+     * What the visitor selected in the facets, by the filter key of the facet type that owns the selection.
      *
      * @return array<string, array<string, mixed>>
      */
     private function buildSelections(SearchCriteria $criteria): array
     {
         $selections = [];
-
-        if ([] !== $criteria->taxons) {
-            $selections[FacetDefinition::TYPE_TAXON] = ['terms' => ['taxons' => $criteria->taxons]];
-        }
-
-        // A product matches a price range if at least one of its variants can fall into it.
-        $prices = [];
-        if (null !== $criteria->priceMin) {
-            $prices[] = ['range' => ['price_max' => ['gte' => $criteria->priceMin]]];
-        }
-        if (null !== $criteria->priceMax) {
-            $prices[] = ['range' => ['price_min' => ['lte' => $criteria->priceMax]]];
-        }
-        if ([] !== $prices) {
-            $selections[FacetDefinition::TYPE_PRICE] = ['bool' => ['filter' => $prices]];
-        }
-
-        if ($criteria->inStockOnly) {
-            $selections[FacetDefinition::TYPE_STOCK] = ['term' => ['in_stock' => true]];
-        }
-
-        foreach ([FacetDefinition::TYPE_OPTION => ['options', $criteria->options], FacetDefinition::TYPE_ATTRIBUTE => ['attributes', $criteria->attributes]] as $type => [$path, $selected]) {
-            foreach ($selected as $code => $values) {
-                $selections[$type . ':' . $code] = ['nested' => ['path' => $path, 'query' => ['bool' => ['filter' => [
-                    ['term' => [$path . '.code' => $code]],
-                    ['terms' => [$path . '.value' => $values]],
-                ]]]]];
-            }
+        foreach ($this->facetTypes->all() as $handler) {
+            $selections += $handler->buildFilters($criteria);
         }
 
         return $selections;
@@ -144,50 +120,15 @@ final class SearchQueryBuilder
      */
     private function buildFacetAggregation(FacetDefinition $facet, array $selections): array
     {
+        $handler = $this->facetTypes->get($facet->type);
+
         $others = $selections;
-        unset($others[$facet->getFilterKey()]);
+        unset($others[$handler->getFilterKey($facet)]);
 
         return [
             'filter' => [] === $others ? ['match_all' => new \stdClass()] : ['bool' => ['filter' => array_values($others)]],
-            'aggs' => $this->buildFacetValues($facet),
+            'aggs' => $handler->buildAggregation($facet),
         ];
-    }
-
-    /** @return array<string, mixed> */
-    private function buildFacetValues(FacetDefinition $facet): array
-    {
-        return match ($facet->type) {
-            FacetDefinition::TYPE_TAXON => ['values' => ['terms' => array_filter([
-                'field' => 'taxons',
-                'size' => [] === $facet->include ? $facet->limit : count($facet->include),
-                'include' => [] === $facet->include ? null : $facet->include,
-            ])]],
-            FacetDefinition::TYPE_PRICE => [
-                'min' => ['min' => ['field' => 'price_min']],
-                'max' => ['max' => ['field' => 'price_max']],
-            ],
-            FacetDefinition::TYPE_STOCK => ['in_stock' => ['filter' => ['term' => ['in_stock' => true]]]],
-            default => $this->buildNestedValues($facet),
-        };
-    }
-
-    /** @return array<string, mixed> */
-    private function buildNestedValues(FacetDefinition $facet): array
-    {
-        $path = FacetDefinition::TYPE_OPTION === $facet->type ? 'options' : 'attributes';
-        $values = ['terms' => ['field' => $path . '.value', 'size' => $facet->limit]];
-        if ('options' === $path) {
-            // The indexed label of the value, so no database access is needed to display it.
-            $values['aggs'] = ['label' => ['terms' => ['field' => 'options.label', 'size' => 1]]];
-        }
-
-        return ['values' => [
-            'nested' => ['path' => $path],
-            'aggs' => ['code' => [
-                'filter' => ['term' => [$path . '.code' => $facet->code]],
-                'aggs' => ['values' => $values],
-            ]],
-        ]];
     }
 
     /** @return array<int, array<string, mixed>|string> */
@@ -198,8 +139,8 @@ final class SearchQueryBuilder
         return match ($criteria->sort) {
             SearchCriteria::SORT_NAME_ASC => [['name.raw' => 'asc'], ['id' => 'asc']],
             SearchCriteria::SORT_NAME_DESC => [['name.raw' => 'desc'], ['id' => 'asc']],
-            SearchCriteria::SORT_PRICE_ASC => [['price_min' => ['order' => 'asc'] + $missingLast], ['id' => 'asc']],
-            SearchCriteria::SORT_PRICE_DESC => [['price_max' => ['order' => 'desc'] + $missingLast], ['id' => 'asc']],
+            SearchCriteria::SORT_PRICE_ASC => [['price' => ['order' => 'asc'] + $missingLast], ['id' => 'asc']],
+            SearchCriteria::SORT_PRICE_DESC => [['price' => ['order' => 'desc'] + $missingLast], ['id' => 'asc']],
             SearchCriteria::SORT_NEWEST => [['created_at' => 'desc'], ['id' => 'desc']],
             SearchCriteria::SORT_POSITION => [
                 ['taxon_positions.position' => ['order' => 'asc', 'nested' => [

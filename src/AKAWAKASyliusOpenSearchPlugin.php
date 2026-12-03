@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AKAWAKA\SyliusOpenSearchPlugin;
 
+use AKAWAKA\SyliusOpenSearchPlugin\DependencyInjection\Compiler\DocumentContributorPass;
 use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\DoctrineOrmMappingsPass;
 use Sylius\Bundle\CoreBundle\Application\SyliusPluginTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -17,6 +18,7 @@ final class AKAWAKASyliusOpenSearchPlugin extends Bundle
     {
         parent::build($container);
 
+        $container->addCompilerPass(new DocumentContributorPass());
         $container->addCompilerPass(DoctrineOrmMappingsPass::createAttributeMappingDriver(
             [__NAMESPACE__ . '\\Entity'],
             [__DIR__ . '/Entity'],
