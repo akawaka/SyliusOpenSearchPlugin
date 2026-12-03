@@ -80,6 +80,29 @@ final class ConfigurationTest extends TestCase
         self::assertArrayNotHasKey('routing', $framework[0]['messenger']);
     }
 
+    public function test_inline_completion_is_enabled_by_default(): void
+    {
+        $config = (new Processor())->processConfiguration(new Configuration(), []);
+
+        self::assertTrue($config['autocomplete']['inline_completion']);
+        self::assertSame(2, $config['autocomplete']['min_length']);
+    }
+
+    public function test_the_search_box_receives_the_autocomplete_settings(): void
+    {
+        $container = new ContainerBuilder();
+        $container->registerExtension($extension = new AKAWAKASyliusOpenSearchExtension());
+        $container->loadFromExtension($extension->getAlias(), ['autocomplete' => ['min_length' => 4, 'inline_completion' => false]]);
+
+        $extension->prepend($container);
+
+        /** @var array<int, array{globals: array<string, mixed>}> $twig */
+        $twig = $container->getExtensionConfig('twig');
+
+        self::assertSame(4, $twig[0]['globals']['akawaka_search_min_length']);
+        self::assertFalse($twig[0]['globals']['akawaka_search_inline_completion']);
+    }
+
     /** @param array<string, mixed> $config */
     private function load(array $config): ContainerBuilder
     {

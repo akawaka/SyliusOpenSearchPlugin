@@ -6,7 +6,7 @@
     <li role="presentation" aria-hidden="true" class="akawaka-search__heading">{{ 'akawaka_sylius_open_search.ui.suggested_terms'|trans({}, t) }}</li>
     {% for term in terms %}
         {% set url = path('akawaka_sylius_open_search_shop_search', {q: term}) %}
-        <li role="option" class="akawaka-search__option" data-url="{{ url }}">
+        <li role="option" class="akawaka-search__option" data-url="{{ url }}" data-completion="{{ term }}">
             <a href="{{ url }}" tabindex="-1" class="akawaka-search__link">
                 <span class="flex-grow-1 text-break">{{ term }}</span>
             </a>
@@ -26,7 +26,7 @@
         {% else %}
             {% set image = asset('bundles/syliusui/images/200x200.png') %}
         {% endif %}
-        <li role="option" class="akawaka-search__option" data-url="{{ url }}" {{ sylius_test_html_attribute('search-suggestion', product.code) }}>
+        <li role="option" class="akawaka-search__option" data-url="{{ url }}" data-completion="{{ product.name }}" {{ sylius_test_html_attribute('search-suggestion', product.code) }}>
             <a href="{{ url }}" tabindex="-1" class="akawaka-search__link">
                 <span class="akawaka-search__thumb"><img src="{{ image }}" alt="" loading="lazy"></span>
                 <span class="flex-grow-1 text-break">{{ product.name }}</span>

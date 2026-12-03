@@ -117,7 +117,8 @@ akawaka_sylius_open_search:
     facets:
         taxon_page: true               # serve the category pages with OpenSearch
     autocomplete:
-        min_length: 2
+        min_length: 2                  # letters typed before suggesting (browser and server)
+        inline_completion: true        # false: no completion inside the input, the dropdown stays
         product_suggestions: 5
         term_suggestions: 5
 ```
@@ -226,12 +227,18 @@ terms and the best matching products (image and price rendered by Sylius), toler
 and ignores accents. It is an ARIA combobox: arrow keys, `Enter`, `Escape`, screen reader
 announcements, and the form still works without JavaScript.
 
+The input is also completed in place, like a browser address bar: typing `t-sh` shows
+`t-shirt` with `irt` selected. `→` or `Tab` accepts it, `Backspace` or `Escape` drops it, and
+`Enter` searches for the completed text. Set `inline_completion: false` to turn this off and
+keep only the dropdown.
+
 `GET /{_locale}/search/suggest?q=…` returns the list items as an HTML fragment
 (`204` when there is nothing to suggest, `503` when OpenSearch is down). Override
 `@AKAWAKASyliusOpenSearchPlugin/shop/search/suggest.html.twig` to change the markup.
 
-Options, under `akawaka_sylius_open_search.autocomplete`: `min_length`, `product_suggestions`,
-`term_suggestions`.
+Options, under `akawaka_sylius_open_search.autocomplete`: `min_length` (the number of letters
+before anything is suggested, used by the browser and the server), `inline_completion`,
+`product_suggestions`, `term_suggestions`.
 
 ### Frontend assets
 

@@ -46,7 +46,7 @@ const key = async (k, code = k, vk = 0) => {
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
 };
 const type = async (text) => { for (const ch of text) { await send('Input.dispatchKeyEvent', { type: 'keyDown', text: ch, key: ch }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch }); await sleep(30); } };
-const state = () => evaluate(`(() => { const i=document.querySelector('#akawaka-search-input'), l=document.querySelector('#akawaka-search-listbox'); const o=[...l.querySelectorAll('[role=option]')]; return JSON.stringify({expanded:i.getAttribute('aria-expanded'), hidden:l.hidden, options:o.length, selected:o.findIndex(x=>x.getAttribute('aria-selected')==='true'), active:i.getAttribute('aria-activedescendant'), activeId:o.find(x=>x.getAttribute('aria-selected')==='true')?.id ?? null, status:document.querySelector('[data-akawaka-search-autocomplete-target=status]').textContent, value:i.value, focused:document.activeElement===i}); })()`).then(JSON.parse);
+const state = () => evaluate(`(() => { const i=document.querySelector('#akawaka-search-input'), l=document.querySelector('#akawaka-search-listbox'); const o=[...l.querySelectorAll('[role=option]')]; return JSON.stringify({expanded:i.getAttribute('aria-expanded'), hidden:l.hidden, options:o.length, selected:o.findIndex(x=>x.getAttribute('aria-selected')==='true'), active:i.getAttribute('aria-activedescendant'), activeId:o.find(x=>x.getAttribute('aria-selected')==='true')?.id ?? null, status:document.querySelector('[data-akawaka-search-autocomplete-target=status]').textContent, value:i.value, selStart:i.selectionStart, selEnd:i.selectionEnd, focused:document.activeElement===i}); })()`).then(JSON.parse);
 const shot = async (name) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${name}.png`, Buffer.from(r.data, 'base64')); };
 
 try {
@@ -84,6 +84,7 @@ try {
     check('7 options (1 term + 5 products + see all)', s.options === 7, JSON.stringify(s));
     check('nothing selected yet', s.selected === -1 && s.active === null, JSON.stringify(s));
     check('screen reader status announced', /7 suggestions available/.test(s.status), s.status);
+    check('input is completed in place, completion selected', s.value.length > 3 && s.value.toLowerCase().startsWith('jea') && s.selStart === 3 && s.selEnd === s.value.length, JSON.stringify(s));
     check('product thumbnails actually load', await waitFor(`(() => { const imgs=[...document.querySelectorAll('#akawaka-search-listbox img')]; return imgs.length === 5 && imgs.every(i => i.complete && i.naturalWidth > 0); })()`, 15000), await evaluate(`JSON.stringify([...document.querySelectorAll('#akawaka-search-listbox img')].map(i => [i.complete, i.naturalWidth]))`));
     await shot('1-suggestions-open');
 
@@ -100,11 +101,28 @@ try {
     await key('ArrowDown', 'ArrowDown', 40); await key('ArrowDown', 'ArrowDown', 40);
     await shot('2-keyboard-selection');
 
-    // Escape closes without clearing; second Escape clears.
+    // Escape: first drops the inline completion, then closes the list, then clears the field.
     await key('Escape', 'Escape', 27);
-    s = await state(); check('Escape closes the list', s.hidden === true && s.expanded === 'false' && s.active === null && s.value === 'jea', JSON.stringify(s));
+    s = await state(); check('first Escape drops the completion only', s.value === 'jea' && s.hidden === false, JSON.stringify(s));
     await key('Escape', 'Escape', 27);
-    s = await state(); check('second Escape clears the field', s.value === '', JSON.stringify(s));
+    s = await state(); check('second Escape closes the list', s.hidden === true && s.expanded === 'false' && s.active === null && s.value === 'jea', JSON.stringify(s));
+    await key('Escape', 'Escape', 27);
+    s = await state(); check('third Escape clears the field', s.value === '', JSON.stringify(s));
+
+    // Backspace removes the completion and it is not proposed again.
+    await type('jea');
+    await waitFor(`(() => { const i = document.querySelector('#akawaka-search-input'); return i.value.length > 3 && i.selectionEnd > i.selectionStart; })()`);
+    await key('Backspace', 'Backspace', 8);
+    await sleep(800);
+    s = await state(); check('Backspace keeps what was typed, no new completion', s.value === 'jea', JSON.stringify(s));
+
+    // Disabled (autocomplete.inline_completion: false): the list works, the input is left alone.
+    await evaluate(`(() => { document.querySelector('form[data-controller~=akawaka-search-autocomplete]').setAttribute('data-akawaka-search-autocomplete-inline-completion-value', 'false'); const i = document.querySelector('#akawaka-search-input'); i.value = ''; i.focus(); })()`);
+    await type('jea');
+    await waitFor(`document.querySelector('#akawaka-search-listbox').hidden === false`);
+    await sleep(300);
+    s = await state(); check('inline completion disabled: input untouched', s.value === 'jea' && s.hidden === false, JSON.stringify(s));
+    await evaluate(`(() => { document.querySelector('form[data-controller~=akawaka-search-autocomplete]').setAttribute('data-akawaka-search-autocomplete-inline-completion-value', 'true'); const i = document.querySelector('#akawaka-search-input'); i.value = ''; i.focus(); })()`);
 
     // Enter on a selected product navigates to it.
     await type('jea');

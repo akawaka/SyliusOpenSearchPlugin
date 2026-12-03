@@ -1,5 +1,5 @@
 {% set t = 'akawaka_sylius_open_search' %}
-{% set min_length = hookable_metadata.configuration.min_length|default(2) %}
+{% set min_length = hookable_metadata.configuration.min_length|default(akawaka_search_min_length) %}
 
 <div class="col-12 col-lg order-last order-lg-0 mt-3 mt-lg-0">
     <form
@@ -10,6 +10,7 @@
         data-controller="akawaka-search-autocomplete"
         data-akawaka-search-autocomplete-url-value="{{ path('akawaka_sylius_open_search_shop_suggest') }}"
         data-akawaka-search-autocomplete-min-length-value="{{ min_length }}"
+        data-akawaka-search-autocomplete-inline-completion-value="{{ akawaka_search_inline_completion ? 'true' : 'false' }}"
         {{ sylius_test_html_attribute('search-box') }}
     >
         <label for="akawaka-search-input" class="visually-hidden">{{ 'akawaka_sylius_open_search.ui.search'|trans({}, t) }}</label>

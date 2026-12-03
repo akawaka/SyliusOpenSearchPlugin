@@ -99,6 +99,7 @@ final class Configuration implements ConfigurationInterface
                     ->addDefaultsIfNotSet()
                     ->children()
                         ->integerNode('min_length')->min(1)->defaultValue(2)->end()
+                        ->booleanNode('inline_completion')->defaultTrue()->end()
                         ->integerNode('product_suggestions')->min(0)->defaultValue(5)->end()
                         ->integerNode('term_suggestions')->min(0)->defaultValue(5)->end()
                     ->end()

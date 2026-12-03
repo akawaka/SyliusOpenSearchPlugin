@@ -13,9 +13,12 @@ export default class extends Controller {
         url: String,
         minLength: { type: Number, default: 2 },
         delay: { type: Number, default: 200 },
+        inlineCompletion: { type: Boolean, default: true },
     };
 
     connect() {
+        this.typed = '';
+        this.canComplete = false;
         this.timer = null;
         this.request = null;
         this.activeIndex = -1;
@@ -41,10 +44,17 @@ export default class extends Controller {
         return !this.listboxTarget.hidden;
     }
 
-    onInput() {
+    onInput(event) {
         clearTimeout(this.timer);
 
-        const query = this.inputTarget.value.trim();
+        // What the user typed, without the completion that is still selected after the caret.
+        const input = this.inputTarget;
+        this.typed = input.value.slice(0, input.selectionStart ?? input.value.length);
+
+        // Never complete while deleting (it would undo Backspace) or while an IME is composing.
+        this.canComplete = !(event?.isComposing || event?.inputType?.startsWith('delete'));
+
+        const query = this.typed.trim();
         if (query.length < this.minLengthValue) {
             this.request?.abort();
             this.close();
@@ -89,7 +99,11 @@ export default class extends Controller {
                 }
                 break;
             case 'Escape':
-                if (this.isOpen) {
+                if (this.hasPendingCompletion()) {
+                    // First press: drop the proposed completion, keep what was typed.
+                    event.preventDefault();
+                    this.inputTarget.setRangeText('', this.inputTarget.selectionStart, this.inputTarget.selectionEnd, 'end');
+                } else if (this.isOpen) {
                     event.preventDefault();
                     this.close();
                 } else if (this.inputTarget.value !== '') {
@@ -172,6 +186,55 @@ export default class extends Controller {
         this.setActive(-1);
         this.open();
         this.statusTarget.textContent = status?.dataset.status ?? '';
+
+        const completion = this.inlineComplete();
+        if (completion) {
+            this.statusTarget.textContent += ` ${completion}`;
+        }
+    }
+
+    hasPendingCompletion() {
+        const input = this.inputTarget;
+
+        return this.inlineCompletionValue && input.selectionStart !== input.selectionEnd && input.selectionEnd === input.value.length;
+    }
+
+    /**
+     * Completes the input in place, like a browser address bar: the typed text is kept and the
+     * rest of the first matching suggestion (terms first, then products) is added and selected.
+     * Returns the completed text, or null when nothing was completed.
+     */
+    inlineComplete() {
+        const input = this.inputTarget;
+        const typed = this.typed;
+
+        // Skip stale answers: the field must be untouched since the request, caret at the end.
+        if (
+            !this.inlineCompletionValue
+            || !this.canComplete
+            || typed === ''
+            || input.value !== typed
+            || document.activeElement !== input
+            || input.selectionStart !== typed.length
+            || input.selectionEnd !== typed.length
+        ) {
+            return null;
+        }
+
+        const normalize = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+        const wanted = normalize(typed);
+
+        for (const option of this.options) {
+            const candidate = option.dataset.completion;
+            if (candidate && candidate.length > typed.length && normalize(candidate.slice(0, typed.length)) === wanted) {
+                input.value = typed + candidate.slice(typed.length);
+                input.setSelectionRange(typed.length, input.value.length);
+
+                return input.value;
+            }
+        }
+
+        return null;
     }
 
     open() {

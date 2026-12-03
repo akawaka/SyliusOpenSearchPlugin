@@ -86,13 +86,32 @@ final class AKAWAKASyliusOpenSearchExtension extends AbstractResourceExtension i
         }
 
         $container->prependExtensionConfig('framework', ['messenger' => $messenger]);
+
+        // The search box template needs the autocomplete settings to configure the browser side.
+        $autocomplete = $this->getProcessedConfig($container)['autocomplete'];
+        $container->prependExtensionConfig('twig', ['globals' => [
+            'akawaka_search_min_length' => $autocomplete['min_length'],
+            'akawaka_search_inline_completion' => $autocomplete['inline_completion'],
+        ]]);
     }
 
     private function getConfiguredTransport(ContainerBuilder $container): ?string
     {
+        return $this->getProcessedConfig($container)['indexing']['incremental']['transport'];
+    }
+
+    /**
+     * @return array{
+     *     indexing: array{incremental: array{transport: string|null}},
+     *     autocomplete: array{min_length: int, inline_completion: bool},
+     * }
+     */
+    private function getProcessedConfig(ContainerBuilder $container): array
+    {
+        /** @var array{indexing: array{incremental: array{transport: string|null}}, autocomplete: array{min_length: int, inline_completion: bool}} $config */
         $config = $this->processConfiguration(new Configuration(), $container->getExtensionConfig('akawaka_sylius_open_search'));
 
-        return $config['indexing']['incremental']['transport'];
+        return $config;
     }
 
     protected function getMigrationsNamespace(): string
