@@ -14,7 +14,7 @@
         "sylius/sylius": "^2.2"
     },
     "require-dev": {
-        "behat/behat": "^3.22",
+        "behat/behat": "^4.1",
         "dbrekelmans/bdi": "^1.4",
         "dmore/behat-chrome-extension": "^1.4",
         "dmore/chrome-mink-driver": "^2.9",
