@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DoctrineMigrations;
 
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -17,8 +18,14 @@ final class Version20261203090000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        // On PostgreSQL, Sylius forces the SEQUENCE identity strategy: a plain integer id fed by a sequence.
+        $usesSequence = $this->platform instanceof PostgreSQLPlatform;
+        if ($usesSequence) {
+            $schema->createSequence('akawaka_search_facet_block_id_seq');
+        }
+
         $table = $schema->createTable('akawaka_search_facet_block');
-        $table->addColumn('id', 'integer', ['autoincrement' => true]);
+        $table->addColumn('id', 'integer', ['autoincrement' => !$usesSequence]);
         $table->addColumn('type', 'string', ['length' => 32]);
         $table->addColumn('position', 'integer');
         $table->addColumn('enabled', 'boolean');
@@ -36,5 +43,8 @@ final class Version20261203090000 extends AbstractMigration
     public function down(Schema $schema): void
     {
         $schema->dropTable('akawaka_search_facet_block');
+        if ($schema->hasSequence('akawaka_search_facet_block_id_seq')) {
+            $schema->dropSequence('akawaka_search_facet_block_id_seq');
+        }
     }
 }
